@@ -2,10 +2,7 @@ import React from 'react';
 import {
   ACTION_LABELS,
   FOOTER_FAN_PHOTO_IDS,
-  FOOTER_NAV_INDICES,
   GALLERY_ORDER,
-  SECTION_IDS,
-  SECTION_NAMES,
   SOCIAL_HANDLE,
   SOCIAL_INSTAGRAM_URL,
   UI_LABELS,
@@ -17,6 +14,7 @@ import { InstagramCameraIcon } from './HeroSection';
 interface TeamFooterProps {
   lang: LangIndex;
   seen: boolean;
+  instagramUrl?: string;
   registerSectionRef: (id: string, el: HTMLElement | null) => void;
   registerDriftRef: (key: string, el: HTMLDivElement | null) => void;
   onOpenPhoto: (galleryIdx: number, trigger: HTMLElement | null) => void;
@@ -26,6 +24,7 @@ interface TeamFooterProps {
 export const TeamFooter: React.FC<TeamFooterProps> = ({
   lang,
   seen,
+  instagramUrl,
   registerSectionRef,
   registerDriftRef,
   onOpenPhoto,
@@ -34,6 +33,7 @@ export const TeamFooter: React.FC<TeamFooterProps> = ({
   const baseUrl = import.meta.env.BASE_URL;
   const lotusSrc = gbpAssetUrl('lotus.svg', baseUrl);
   const photoLabel = translate(ACTION_LABELS.photoLabel, lang);
+  const igHref = instagramUrl || SOCIAL_INSTAGRAM_URL;
 
   return (
     <footer
@@ -81,7 +81,7 @@ export const TeamFooter: React.FC<TeamFooterProps> = ({
         <p>{translate(ACTION_LABELS.teamBody, lang)}</p>
 
         <a
-          href={SOCIAL_INSTAGRAM_URL}
+          href={igHref}
           target="_blank"
           rel="noopener noreferrer"
           className="follow"
@@ -93,7 +93,7 @@ export const TeamFooter: React.FC<TeamFooterProps> = ({
 
         <a
           className="handle"
-          href={SOCIAL_INSTAGRAM_URL}
+          href={igHref}
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -101,7 +101,8 @@ export const TeamFooter: React.FC<TeamFooterProps> = ({
         </a>
       </div>
 
-      <div className="base">
+      {/* Matches requested screenshot: only GBP007 logo left and ↑ button right (no text links) */}
+      <div className="base base-minimal">
         <a
           href="#home"
           className="brand"
@@ -113,24 +114,6 @@ export const TeamFooter: React.FC<TeamFooterProps> = ({
           <img src={lotusSrc} alt="" />
           GBP<i>007</i>
         </a>
-
-        <div>
-          {FOOTER_NAV_INDICES.map((secIdx) => {
-            const id = SECTION_IDS[secIdx];
-            return (
-              <a
-                key={id}
-                href={`#${id}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  onNavigate(`#${id}`);
-                }}
-              >
-                {translate(SECTION_NAMES[secIdx], lang)}
-              </a>
-            );
-          })}
-        </div>
 
         <a
           href="#home"

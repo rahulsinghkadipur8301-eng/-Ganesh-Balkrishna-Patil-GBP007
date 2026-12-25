@@ -1,8 +1,8 @@
-// Adapted GBP007 public PWA service worker for Vite build output.
-// Serves fresh public shell & versioned approved static assets with offline fallback.
-// Never caches APIs, auth, tokens, QR codes, bookings, or staff/admin requests.
+// GBP007 v6 public PWA service worker.
+// Serves fresh public shell & approved static assets only.
+// Strictly never caches /api, /admin, /verify, /darbar/display, auth, tokens, or citizen files.
 
-const CACHE_KEY = 'gbp-public-v5';
+const CACHE_KEY = 'gbp-public-v6';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -18,11 +18,9 @@ const PRECACHE_URLS = [
 ];
 
 function isCacheablePublicPath(pathname) {
-  // Explicitly reject private, API, auth, booking, QR, token, or admin paths
-  if (/^\/(api|admin|staff|auth|login|signin|booking|bookings|qr|token|assets\/aistudio)(\/|$)/i.test(pathname)) {
+  if (/^\/(api|admin|staff|auth|login|signin|booking|bookings|verify|darbar\/display|qr|token|assets\/aistudio)(\/|$)/i.test(pathname)) {
     return false;
   }
-  // Allow public root shell, /gbp/* static assets, and Vite built static JS/CSS/font assets
   return (
     pathname === '/' ||
     pathname === '/index.html' ||
@@ -64,7 +62,6 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (!isCacheablePublicPath(url.pathname)) return;
 
-  // Network-first for HTML navigations so fresh shells always load when online
   if (request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
     event.respondWith(
       fetch(request)
@@ -80,7 +77,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first with cache fallback for approved static public assets
   event.respondWith(
     fetch(request)
       .then((response) => {

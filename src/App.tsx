@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CHAPTERS,
+  CITIZEN_LABELS,
   LANG_CODES,
   SECTION_IDS,
   type LangIndex,
@@ -11,8 +12,15 @@ import {
   computeWallOpacity,
   parseStoredLang,
   resolveTargetHash,
+  translate,
   wrapPhotoIndex,
 } from './utils/gbpHelpers';
+import {
+  apiFetch,
+  type DarbarSessionPublic,
+  type PublicSettings,
+  type ScheduleResponse,
+} from './utils/officeApi';
 import { PhotoWall } from './components/PhotoWall';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
@@ -20,8 +28,16 @@ import { ChapterSection } from './components/ChapterSection';
 import { TeamFooter } from './components/TeamFooter';
 import { MobileDock } from './components/MobileDock';
 import { GbpDialog, type DialogState } from './components/GbpDialog';
+import { GbpMenuDrawer } from './components/GbpMenuDrawer';
+import { CitizenModals, type CitizenModalMode } from './components/CitizenModals';
+import { TokenDisplayPage } from './pages/TokenDisplayPage';
+import { VerifyTokenPage } from './pages/VerifyTokenPage';
+import { AdminDashboard } from './pages/AdminDashboard';
 
 export default function App() {
+  const [pathname, setPathname] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/',
+  );
   const [lang, setLang] = useState<LangIndex>(() => {
     try {
       return parseStoredLang(localStorage.getItem('gbpLang'));
@@ -32,6 +48,16 @@ export default function App() {
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [seenSections, setSeenSections] = useState<Record<string, boolean>>({});
   const [dialogState, setDialogState] = useState<DialogState>({ mode: 'closed' });
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const [officeModal, setOfficeModal] = useState<CitizenModalMode>(null);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+  const [sessions, setSessions] = useState<DarbarSessionPublic[]>([]);
+  const [registrationEnabled, setRegistrationEnabled] = useState<boolean>(true);
+  const [otpConfigured, setOtpConfigured] = useState<boolean>(false);
+  const [settings, setSettings] = useState<PublicSettings | null>(null);
+
   const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -50,6 +76,64 @@ export default function App() {
   const reducedMotionRef = useRef<boolean>(reducedMotion);
   reducedMotionRef.current = reducedMotion;
 
+  const isPublicHome =
+    pathname === '/' ||
+    pathname === '/index.html' ||
+    (!pathname.startsWith('/admin') &&
+      pathname !== '/darbar/display' &&
+      !pathname.startsWith('/verify/'));
+
+  const navigateRoute = useCallback((nextPath: string) => {
+    window.history.pushState(null, '', nextPath);
+    setPathname(nextPath);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const fetchPublicData = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    try {
+      const [sched, pubSettings] = await Promise.all([
+        apiFetch<ScheduleResponse>('/api/schedule'),
+        apiFetch<PublicSettings>('/api/public/settings'),
+      ]);
+      setSessions(sched.sessions || []);
+      setRegistrationEnabled(sched.registrationEnabled !== false);
+      setOtpConfigured(Boolean(sched.otpConfigured));
+      setSettings(pubSettings);
+    } catch {
+      // Keep last known honest empty/live state if offline
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isPublicHome) return;
+    fetchPublicData();
+    const id = window.setInterval(() => {
+      if (!document.hidden) fetchPublicData();
+    }, 45000);
+    return () => window.clearInterval(id);
+  }, [isPublicHome, fetchPublicData]);
+
+  useEffect(() => {
+    const goOnline = () => {
+      setIsOnline(true);
+      fetchPublicData();
+    };
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, [fetchPublicData]);
+
   const registerSectionRef = useCallback((id: string, el: HTMLElement | null) => {
     sectionRefs.current[id] = el;
   }, []);
@@ -58,12 +142,10 @@ export default function App() {
     driftRefs.current[key] = el;
   }, []);
 
-  // Keep <html lang="..."> synced with selected language
   useEffect(() => {
     document.documentElement.lang = LANG_CODES[lang];
   }, [lang]);
 
-  // Listen for reduced motion & page visibility changes
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onMotionChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
@@ -77,8 +159,8 @@ export default function App() {
     };
   }, []);
 
-  // Scroll-driven wall opacity, progress bar, active section tracking, portrait parallax & drift
   const runScrollUpdate = useCallback(() => {
+    if (!isPublicHome) return;
     const y = window.scrollY;
     const h = window.innerHeight;
     const ratio = computeScrollRatio(y, h);
@@ -119,9 +201,10 @@ export default function App() {
         el?.style.setProperty('--drift', '0px');
       }
     }
-  }, []);
+  }, [isPublicHome]);
 
   useEffect(() => {
+    if (!isPublicHome) return;
     let pending = false;
     const onScroll = () => {
       if (!pending) {
@@ -142,10 +225,10 @@ export default function App() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
     };
-  }, [runScrollUpdate]);
+  }, [isPublicHome, runScrollUpdate]);
 
-  // One-shot IntersectionObserver reveal at 7% intersection (fallback visible if unavailable)
   useEffect(() => {
+    if (!isPublicHome) return;
     const targets = SECTION_IDS.slice(1)
       .map((id) => sectionRefs.current[id])
       .filter((el): el is HTMLElement => Boolean(el));
@@ -174,10 +257,10 @@ export default function App() {
 
     targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, []);
+  }, [isPublicHome]);
 
-  // Hash navigation, initial #gallery redirect, and browser Back/Forward support
   useEffect(() => {
+    if (!isPublicHome) return;
     const handleHash = (instant: boolean) => {
       const resolved = resolveTargetHash(window.location.hash);
       if (resolved.redirected) {
@@ -195,9 +278,8 @@ export default function App() {
     const onHashChange = () => handleHash(false);
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [isPublicHome]);
 
-  // Register adapted service worker only in top-level window
   useEffect(() => {
     if ('serviceWorker' in navigator && window.top === window.self) {
       const base = import.meta.env.BASE_URL.endsWith('/')
@@ -226,7 +308,7 @@ export default function App() {
       try {
         localStorage.setItem('gbpLang', String(nextLang));
       } catch {
-        // Ignore storage errors in restricted browsing modes
+        // Ignore storage errors
       }
       const anchorId = SECTION_IDS[activeIndex] ?? 'home';
       requestAnimationFrame(() => {
@@ -242,7 +324,15 @@ export default function App() {
 
   const handleOpenMenu = useCallback((trigger: HTMLElement | null) => {
     lastTriggerRef.current = trigger;
-    setDialogState({ mode: 'menu' });
+    setDrawerOpen(true);
+  }, []);
+
+  const handleCloseDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    const trigger = lastTriggerRef.current;
+    if (trigger && typeof trigger.focus === 'function') {
+      requestAnimationFrame(() => trigger.focus());
+    }
   }, []);
 
   const handleOpenPhoto = useCallback((galleryIdx: number, trigger: HTMLElement | null) => {
@@ -265,8 +355,23 @@ export default function App() {
     }
   }, []);
 
-  const dialogOpen = dialogState.mode !== 'closed';
-  const wallPaused = reducedMotion || pageHidden || dialogOpen;
+  // Standalone public & protected routes
+  if (pathname === '/darbar/display') {
+    return <TokenDisplayPage onGoHome={() => navigateRoute('/')} />;
+  }
+
+  if (pathname.startsWith('/verify/')) {
+    const verifyToken = pathname.slice('/verify/'.length).split('/')[0] || '';
+    return <VerifyTokenPage token={verifyToken} onGoHome={() => navigateRoute('/')} />;
+  }
+
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    const subPath = pathname.replace(/^\/admin\/?/, '');
+    return <AdminDashboard initialSubPath={subPath} onGoHome={() => navigateRoute('/')} />;
+  }
+
+  const overlayOpen = dialogState.mode !== 'closed' || drawerOpen || Boolean(officeModal);
+  const wallPaused = reducedMotion || pageHidden || overlayOpen;
 
   return (
     <div className="gbp-site">
@@ -281,11 +386,17 @@ export default function App() {
         onNavigate={handleNavigate}
       />
 
+      {!isOnline && (
+        <div className="offline-banner" role="status">
+          {translate(CITIZEN_LABELS.offlineBanner, lang)}
+        </div>
+      )}
+
       <main>
         <HeroSection
           lang={lang}
           activeIndex={activeIndex}
-          dialogOpen={dialogOpen}
+          dialogOpen={overlayOpen}
           reducedMotion={reducedMotion}
           portraitRef={portraitRef}
           onNavigate={handleNavigate}
@@ -297,9 +408,14 @@ export default function App() {
             chapter={chapter}
             lang={lang}
             seen={Boolean(seenSections[chapter.id])}
+            sessions={sessions}
+            registrationEnabled={registrationEnabled}
+            settings={settings}
             registerSectionRef={registerSectionRef}
             registerDriftRef={registerDriftRef}
             onNavigate={handleNavigate}
+            onOpenOfficeModal={(m) => setOfficeModal(m)}
+            onOpenRoute={navigateRoute}
           />
         ))}
       </main>
@@ -307,6 +423,7 @@ export default function App() {
       <TeamFooter
         lang={lang}
         seen={Boolean(seenSections.team)}
+        instagramUrl={settings?.instagramUrl}
         registerSectionRef={registerSectionRef}
         registerDriftRef={registerDriftRef}
         onOpenPhoto={handleOpenPhoto}
@@ -317,6 +434,28 @@ export default function App() {
         lang={lang}
         activeIndex={activeIndex}
         onNavigate={handleNavigate}
+      />
+
+      <GbpMenuDrawer
+        open={drawerOpen}
+        lang={lang}
+        activeIndex={activeIndex}
+        onClose={handleCloseDrawer}
+        onLangChange={handleLangChange}
+        onNavigate={handleNavigate}
+        onOpenOfficeModal={(m) => setOfficeModal(m)}
+        onOpenRoute={navigateRoute}
+      />
+
+      <CitizenModals
+        mode={officeModal}
+        lang={lang}
+        sessions={sessions}
+        registrationEnabled={registrationEnabled}
+        otpConfigured={otpConfigured}
+        settings={settings}
+        onClose={() => setOfficeModal(null)}
+        onRefreshSchedule={fetchPublicData}
       />
 
       <GbpDialog

@@ -101,6 +101,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
       <div className="right">
         <small>{translate(HERO_COPY.wardLabel, lang)}</small>
+        <div className="hero-subrole">{translate(HERO_COPY.wardSubLabel, lang)}</div>
         <h2>{translate(SECTION_NAMES[1], lang)}</h2>
         <a
           className="cta"

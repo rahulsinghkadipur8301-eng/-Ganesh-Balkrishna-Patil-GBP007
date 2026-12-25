@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function adminDoc() {
+      return get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data;
+    }
+    function isActiveAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
+        && adminDoc().active == true;
+    }
+    function hasRole(roles) {
+      return isActiveAdmin() && adminDoc().role in roles;
+    }
+
+    // Public read-only published schedule & settings (zero PII)
+    match /darbarSessions/{id} {
+      allow read: if resource.data.state != 'Draft' || isActiveAdmin();
+      allow write: if hasRole(['super_admin', 'office_admin']);
+    }
+    match /publicSettings/{id} {
+      allow read: if true;
+      allow write: if hasRole(['super_admin']);
+    }
+    match /announcements/{id} {
+      allow read: if true;
+      allow write: if hasRole(['super_admin', 'office_admin']);
+    }
+    match /departments/{id} {
+      allow read: if isActiveAdmin();
+      allow write: if hasRole(['super_admin', 'office_admin']);
+    }
+
+    // Appointments & Complaints: citizen owns own record; staff/admins via RBAC
+    match /appointments/{id} {
+      allow read: if hasRole(['super_admin', 'office_admin', 'staff', 'viewer'])
+        || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if hasRole(['super_admin', 'office_admin', 'staff'])
+        || (isSignedIn() && resource.data.ownerUid == request.auth.uid
+            && request.resource.data.status == 'Cancelled');
+      allow delete: if false; // Retain historical records per retention policy
+    }
+
+    match /complaints/{id} {
+      allow read: if hasRole(['super_admin', 'office_admin', 'staff', 'viewer'])
+        || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if hasRole(['super_admin', 'office_admin', 'staff']);
+      allow delete: if false;
+    }
+
+    // Internal notes are NEVER readable by citizens
+    match /internalNotes/{id} {
+      allow read: if isActiveAdmin();
+      allow create: if hasRole(['super_admin', 'office_admin', 'staff']);
+      allow update, delete: if false;
+    }
+
+    // Admin users & audit logs
+    match /adminUsers/{uid} {
+      allow read: if isActiveAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow write: if hasRole(['super_admin']);
+    }
+    match /auditLogs/{id} {
+      allow read: if hasRole(['super_admin', 'office_admin']);
+      allow create: if isActiveAdmin();
+      allow update, delete: if false;
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

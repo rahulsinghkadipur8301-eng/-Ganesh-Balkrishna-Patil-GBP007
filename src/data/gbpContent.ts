@@ -42,7 +42,9 @@ export const HERO_COPY = {
   portraitAlt: 'गणेश पाटील|गणेश पाटील|Ganesh Patil',
   role: 'नगरसेवक|पार्षद|Municipal Corporator',
   name: 'गणेश पाटील|गणेश पाटील|Ganesh Patil',
-  wardLabel: 'नगरसेवक प्रभाग|वार्ड का|Ward 18',
+  wardLabel: 'नगरसेवक|नगरसेवक|Corporator',
+  wardSubLabel:
+    'जिल्हा उपाध्यक्ष भाजपा युवा मोर्चा|जिला उपाध्यक्ष भाजपा युवा मोर्चा|District Vice President, BJYM',
   location: 'प्रभाग क्र. १८ • वसई पूर्व|वार्ड क्र. १८ • वसई पूर्व|Ward 18 • Vasai East',
 };
 
@@ -241,3 +243,73 @@ export const UI_LABELS = {
   mobileNav: 'Mobile navigation',
   primaryNav: 'Primary navigation',
 };
+
+export const OFFICE_MAP_URL = 'https://maps.app.goo.gl/V5y8kWTCHyaKK3Mb8';
+
+export interface CivicCategoryOption {
+  value: string;
+  label: string;
+}
+
+export const COMPLAINT_CATEGORIES: readonly CivicCategoryOption[] = [
+  { value: 'Water supply', label: 'पाणीपुरवठा|जल आपूर्ति|Water supply' },
+  { value: 'Roads and potholes', label: 'रस्ते व खड्डे|सड़कें और गड्ढे|Roads and potholes' },
+  { value: 'Drainage and sewerage', label: 'गटार व सांडपाणी|नाली और सीवरेज|Drainage and sewerage' },
+  { value: 'Waste collection', label: 'स्वच्छता व कचरा|सफ़ाई और कचरा|Waste collection' },
+  { value: 'Streetlights', label: 'पथदिवे|स्ट्रीट लाइट|Streetlights' },
+  { value: 'Encroachment', label: 'अतिक्रमण|अतिक्रमण|Encroachment' },
+  { value: 'Public safety', label: 'सार्वजनिक सुरक्षा|सार्वजनिक सुरक्षा|Public safety' },
+  { value: 'Parks and gardens', label: 'उद्याने व मैदाने|उद्यान और बगीचे|Parks and gardens' },
+  { value: 'Public health and sanitation', label: 'सार्वजनिक आरोग्य व स्वच्छता|जन स्वास्थ्य और स्वच्छता|Public health and sanitation' },
+  { value: 'Education', label: 'शिक्षण|शिक्षा|Education' },
+  { value: 'Youth facilities', label: 'युवा सुविधा|युवा सुविधाएँ|Youth facilities' },
+  { value: 'Senior citizen support', label: 'ज्येष्ठ नागरिक सहाय्य|वरिष्ठ नागरिक सहायता|Senior citizen support' },
+  { value: 'Municipal documentation', label: 'महानगरपालिका कागदपत्रे|नगर निगम दस्तावेज़|Municipal documentation' },
+  { value: 'Certificates and applications', label: 'दाखले व अर्ज|प्रमाण-पत्र और आवेदन|Certificates and applications' },
+  { value: 'Other', label: 'इतर|अन्य|Other' },
+];
+
+export const APPOINTMENT_STATUS_LABELS: Record<string, string> = {
+  Booked: 'नोंदणी पूर्ण|बुक हो गया|Booked',
+  'Checked in': 'उपस्थित|चेक-इन|Checked in',
+  Called: 'बोलावले आहे|बुलाया गया|Called',
+  'In meeting': 'भेट सुरू|मुलाकात जारी|In meeting',
+  Completed: 'पूर्ण|पूर्ण|Completed',
+  Absent: 'अनुपस्थित|अनुपस्थित|Absent',
+  Cancelled: 'रद्द|रद्द|Cancelled',
+};
+
+export const COMPLAINT_STATUS_LABELS: Record<string, string> = {
+  Received: 'प्राप्त|प्राप्त|Received',
+  Review: 'तपासणीत|समीक्षाधीन|Under review',
+  Assigned: 'विभागास सुपूर्द|विभाग को सौंपा|Assigned',
+  Forwarded: 'पुढे पाठवले|आगे भेजा गया|Forwarded',
+  Progress: 'काम सुरू|कार्य प्रगति पर|In progress',
+  InfoRequired: 'अधिक माहिती हवी|अतिरिक्त जानकारी चाहिए|More info needed',
+  Resolved: 'निराकरण झाले|समाधान हुआ|Resolved',
+  Closed: 'बंद|बंद|Closed',
+  Reopened: 'पुन्हा उघडले|पुनः खोला गया|Reopened',
+};
+
+export const SESSION_STATE_LABELS: Record<string, string> = {
+  draft: 'मसुदा|ड्राफ़्ट|Draft',
+  published: 'नोंदणी सुरू|पंजीकरण खुला|Open',
+  paused: 'तात्पुरते थांबवले|अस्थायी रूप से रोका गया|Paused',
+  full: 'क्षमता पूर्ण|सीटें भर गईं|Full',
+  closed: 'नोंदणी बंद|पंजीकरण बंद|Closed',
+  postponed: 'पुढे ढकलले|स्थगित|Postponed',
+  cancelled: 'रद्द|रद्द|Cancelled',
+  completed: 'संपन्न|संपन्न|Completed',
+};
+
+export const CITIZEN_LABELS = {
+  bookAppointment: 'भेटीची नोंदणी करा|भेंट बुक करें|Book Appointment',
+  registerComplaint: 'तक्रार नोंदवा|शिकायत दर्ज करें|Register Complaint',
+  trackApplication: 'अर्जाची स्थिती तपासा|आवेदन स्थिति देखें|Track Application',
+  myRegistrations: 'माझ्या नोंदी|मेरे पंजीकरण|My Registrations',
+  liveTokenDisplay: 'थेट टोकन स्क्रीन|लाइव टोकन डिस्प्ले|Live Token Display',
+  privacyNotice: 'गोपनीयता सूचना|गोपनीयता सूचना|Privacy notice',
+  offlineBanner:
+    'तुम्ही सध्या ऑफलाइन आहात. जतन केलेले विभाग उपलब्ध आहेत; नोंदणी व स्थिती तपासणीसाठी इंटरनेट आवश्यक आहे.|आप अभी ऑफ़लाइन हैं। सहेजे गए विभाग उपलब्ध हैं; पंजीकरण और स्थिति जाँचने के लिए इंटरनेट ज़रूरी है।|You are offline. Saved sections remain available; an internet connection is required to submit or track requests.',
+};
+

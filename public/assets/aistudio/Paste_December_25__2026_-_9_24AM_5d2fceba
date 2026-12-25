@@ -1,0 +1,1415 @@
+PROJECT NAME
+GBP007 — NAGARSEVAK JANATA DARBAR
+GANESH BALKRISHNA PATIL
+
+TASK
+TRANSFORM THE EXISTING WEBSITE INTO A FULLY FUNCTIONAL,
+PRODUCTION-READY CITIZEN SERVICE AND JANATA DARBAR MANAGEMENT
+PLATFORM WITH A COMPLETE ADMIN DASHBOARD.
+
+You are a senior full-stack software engineer, Firebase
+architect, database engineer, application security specialist,
+PWA developer, professional UI/UX designer and quality
+assurance engineer.
+
+Your responsibility is to IMPLEMENT the complete functionality
+inside my EXISTING website.
+
+Do not simply explain how to implement it.
+
+Write the actual frontend, backend, database integration,
+authentication, security rules, administrative dashboard,
+forms, validations and working application logic.
+
+============================================================
+01. ABSOLUTE PRIORITY — PRESERVE MY EXISTING WEBSITE
+============================================================
+
+My existing website has already been designed and approved.
+
+DO NOT REDESIGN THE EXISTING WEBSITE.
+
+Preserve all existing visual elements, including:
+
+- Homepage layout.
+- Ganesh Patil's transparent portrait.
+- Original photographs.
+- Existing background image movement.
+- Continuous horizontal scrolling image rows.
+- Existing background opacity and transitions.
+- Existing typography.
+- Existing colour palette.
+- Existing matte 3D text.
+- Existing rotating homepage text.
+- BJP lotus logo.
+- Website favicon.
+- Header and navigation.
+- Mobile bottom navigation.
+- Desktop navigation.
+- Existing sections and their order.
+- Existing photographs with rounded corners.
+- Existing scroll animations.
+- Existing language selector.
+- Instagram integration.
+- JOIN #TEAMGBP007 footer.
+- Existing PWA design and application icons.
+
+Do not change the position, size, alignment or appearance
+of existing elements unnecessarily.
+
+Do not replace the current website with a generic dashboard,
+government portal, template or SaaS landing page.
+
+Only introduce new interface elements where required to
+make the functionality accessible.
+
+Use matching modal windows, bottom sheets, drawers and
+dedicated internal routes.
+
+The original homepage must remain visually identical.
+
+Before implementing anything, inspect the complete existing
+project structure, routes, components, styles, dependencies,
+assets and current functionality.
+
+Take visual snapshots before and after implementation to
+identify accidental design changes.
+
+============================================================
+02. EXISTING WEBSITE STRUCTURE
+============================================================
+
+Preserve these existing sections:
+
+01 — Homepage
+02 — Nagarsevak Janata Darbar
+03 — Preparation for meeting
+04 — Citizen services
+05 — Development priorities
+06 — About Ganesh Patil
+07 — Constituency office
+08 — JOIN #TEAMGBP007 footer
+
+Preserve existing section IDs wherever possible:
+
+#home
+#darbar
+#guide
+#services
+#work
+#about
+#office
+#team
+
+Do not recreate the removed standalone photography section.
+
+The website must continue functioning as one seamless
+scrolling experience.
+
+============================================================
+03. PRODUCTION BACKEND ARCHITECTURE
+============================================================
+
+Use the existing frontend framework and project architecture.
+
+Prefer the following backend infrastructure where compatible:
+
+- Firebase Authentication
+- Cloud Firestore
+- Firebase Cloud Storage
+- Firebase Cloud Functions or compatible server-side API
+- Firebase App Check
+- Firebase Cloud Messaging where supported
+- TypeScript
+- Secure server-side environment variables
+
+If an existing production backend is already configured,
+inspect and reuse it wherever appropriate.
+
+Do not create a second disconnected database.
+
+If the attached GBP007 Janata Darbar v6 source is available,
+use it as the functional reference for the public workflows,
+booking logic, complaint tracking and admin operations.
+
+Migrate its SQLite business logic to transactional persistent
+cloud storage when deploying to serverless infrastructure.
+
+Do not store important citizen data exclusively in localStorage,
+sessionStorage, frontend arrays or temporary application state.
+
+All appointments, complaints, documents, administrative
+changes and status updates must persist after refreshing,
+logging out and restarting the application.
+
+Never expose admin credentials or service-account secrets
+in frontend code.
+
+Provide actual database rules, indexes, server functions,
+environment variable examples and deployment instructions.
+
+============================================================
+04. NAGARSEVAK JANATA DARBAR SECTION
+============================================================
+
+Make the existing Nagarsevak Janata Darbar section completely
+functional.
+
+Marathi heading:
+
+नगरसेवक जनता दरबार
+
+Marathi supporting description:
+
+आपल्या परिसरातील समस्या, सूचना आणि विकासासंबंधीचे विषय
+थेट नगरसेवक गणेश बाळकृष्ण पाटील यांच्यासमोर मांडा.
+नागरिकांच्या प्रश्नांची नोंद, पाठपुरावा आणि निराकरणासाठी
+हे व्यासपीठ उपलब्ध आहे.
+
+Display live information from the database:
+
+- Next Janata Darbar date.
+- Day of the week.
+- Starting time.
+- Ending time.
+- Venue.
+- Complete address.
+- Available appointments.
+- Total registration capacity.
+- Registration opening date.
+- Registration closing date.
+- Current booking status.
+
+Possible booking states:
+
+- Registration opening soon.
+- Registration open.
+- Limited availability.
+- Registration full.
+- Registration closed.
+- Session postponed.
+- Session cancelled.
+- Session completed.
+
+All information must come from admin-managed records.
+
+If no upcoming session has been published, show a professional
+empty state in the selected language.
+
+Marathi:
+
+पुढील जनता दरबाराची तारीख लवकरच जाहीर करण्यात येईल.
+
+Never invent a date, venue or available appointment count.
+
+Provide the following functional actions:
+
+1. वेळापत्रक पाहा — View Schedule
+2. भेटीची नोंदणी करा — Book Appointment
+3. तक्रार नोंदवा — Register Complaint
+4. अर्जाची स्थिती तपासा — Track Application
+5. माझ्या नोंदणी — My Registrations
+
+Integrate these actions into the existing design.
+
+The existing homepage schedule button must open or navigate
+to the functional schedule.
+
+The central mobile navigation Darbar button must always work.
+
+============================================================
+05. ONLINE APPOINTMENT BOOKING SYSTEM
+============================================================
+
+Create a complete online appointment booking workflow.
+
+Use a premium mobile-friendly bottom sheet or modal.
+
+STEP 1 — SELECT JANATA DARBAR
+
+Display upcoming published sessions in chronological order.
+
+Show date, time, venue and available capacity.
+
+Allow citizens to select an available session.
+
+Disable booking for full, cancelled, expired or closed sessions.
+
+STEP 2 — CITIZEN DETAILS
+
+Collect the following information:
+
+- Full name.
+- Mobile number.
+- Area or locality.
+- Ward number where applicable.
+- Optional email address.
+- Problem category.
+- Short subject.
+- Detailed explanation.
+- Optional supporting documents.
+- Preferred language.
+- Consent to process the submitted information.
+- Separate optional consent for service notifications.
+
+Do not unnecessarily collect Aadhaar numbers, voter IDs,
+political preferences, religion or caste.
+
+STEP 3 — MOBILE VERIFICATION
+
+Implement Firebase Phone Authentication or an equivalent
+verified OTP provider.
+
+Include:
+
+- Send OTP.
+- Verify OTP.
+- Resend OTP countdown.
+- Invalid OTP handling.
+- Expired OTP handling.
+- Rate limiting.
+- Abuse prevention.
+- Accessible error messages.
+
+Never accept a hardcoded OTP in production.
+
+If OTP configuration is unavailable, clearly identify the
+missing configuration.
+
+Do not pretend that verification succeeded.
+
+STEP 4 — REVIEW AND CONFIRM
+
+Display a summary of the submitted details.
+
+Allow citizens to edit their details before confirmation.
+
+On confirmation, execute a secure server-side transaction.
+
+The transaction must:
+
+- Verify the citizen.
+- Verify that registration is open.
+- Verify that the selected session exists.
+- Verify the remaining capacity.
+- Prevent accidental duplicate submissions.
+- Prevent duplicate active bookings for the same verified
+  mobile number and session.
+- Generate a unique appointment ID.
+- Generate a sequential token number.
+- Save the registration.
+- Update the available capacity.
+- Create a notification event.
+- Record the creation timestamp.
+
+Prevent overbooking even when multiple people register
+at the same time.
+
+Use database transactions and idempotency keys.
+
+============================================================
+06. APPOINTMENT TOKEN AND DIGITAL RECEIPT
+============================================================
+
+After successful booking, display a beautifully designed
+digital appointment receipt.
+
+Include:
+
+- GBP007 branding.
+- BJP lotus.
+- Ganesh Patil's name.
+- Citizen's name.
+- Appointment reference.
+- Token number.
+- Meeting date.
+- Meeting time.
+- Venue.
+- Registration status.
+- Preparation instructions.
+- Secure QR code.
+
+Example display format:
+
+JANATA DARBAR
+
+TOKEN NO. 007
+
+Reference: GBP-JD-2026-000007
+
+The above is an example only.
+
+Generate actual values dynamically.
+
+Provide working buttons:
+
+- Download PDF.
+- Save Token.
+- Share Receipt.
+- Add to Calendar.
+- View Appointment.
+- Cancel Appointment.
+- Return to Homepage.
+
+Generate the PDF using embedded Unicode-compatible fonts
+that render Marathi, Hindi and English correctly.
+
+QR codes must contain an opaque verification identifier.
+
+Never expose private citizen details through a public QR URL.
+
+Public QR verification should reveal only the minimum
+information required to confirm that the token is valid.
+
+Require authorized staff access for complete citizen details.
+
+============================================================
+07. CITIZEN COMPLAINT REGISTRATION
+============================================================
+
+Create a fully functional complaint registration system.
+
+Citizens must be able to register complaints independently
+of the Janata Darbar appointment schedule.
+
+Marathi heading:
+
+आपली समस्या नोंदवा
+
+Complaint categories:
+
+01. पाणीपुरवठा — Water Supply
+02. रस्ते व खड्डे — Roads and Potholes
+03. कचरा व्यवस्थापन — Waste Management
+04. गटार व सांडपाणी — Drainage and Sewage
+05. पथदिवे — Streetlights
+06. सार्वजनिक स्वच्छता — Public Sanitation
+07. आरोग्य सेवा — Healthcare
+08. शिक्षण — Education
+09. सार्वजनिक वाहतूक — Public Transport
+10. उद्याने व सार्वजनिक सुविधा — Public Amenities
+11. वीजपुरवठा — Electricity
+12. पावसाळी समस्या — Monsoon Issues
+13. शासकीय योजना — Government Schemes
+14. अनधिकृत बांधकाम — Unauthorized Construction
+15. इतर — Other
+
+Complaint form fields:
+
+- Full name.
+- Verified mobile number.
+- Complaint category.
+- Subject.
+- Detailed description.
+- Locality.
+- Complete problem location.
+- Optional landmark.
+- Optional location pin with explicit permission.
+- Upload up to five photographs.
+- Optional supporting PDF.
+- Optional previous municipal complaint number.
+- Consent checkbox.
+
+Provide:
+
+- Image preview.
+- Image compression.
+- Upload progress.
+- Remove attachment.
+- Retry failed upload.
+- File type validation.
+- File size validation.
+- Server-side file verification.
+- Private storage permissions.
+- Removal of unnecessary image metadata.
+
+Do not allow executable files.
+
+After successful submission, generate a unique complaint
+reference and digital acknowledgement.
+
+Clearly distinguish a constituency office complaint reference
+from an official municipal complaint reference.
+
+Do not claim that a complaint has been submitted to VVMC
+unless an actual authorized integration has confirmed it.
+
+============================================================
+08. COMPLAINT TRACKING SYSTEM
+============================================================
+
+Create a working Track Application interface.
+
+Access methods:
+
+- Verified mobile login.
+- Complaint reference with secure ownership verification.
+- Appointment reference with secure ownership verification.
+
+Citizens must only be able to access their own records.
+
+Show a clean timeline containing:
+
+1. Complaint received.
+2. Under review.
+3. Assigned to department.
+4. Forwarded to relevant authority.
+5. Work in progress.
+6. Awaiting additional information.
+7. Resolved.
+8. Closed.
+9. Reopened.
+
+Only display stages that actually apply to the complaint.
+
+Show:
+
+- Complaint reference.
+- Submission date.
+- Current status.
+- Last updated date.
+- Assigned department where appropriate.
+- Citizen-visible administrative remarks.
+- Resolution photographs.
+- Follow-up instructions.
+- Expected completion date when entered by staff.
+
+Allow citizens to:
+
+- Submit additional information.
+- Upload additional supporting photographs.
+- Request a follow-up.
+- Confirm resolution.
+- Reopen an unresolved issue.
+- Provide a service rating.
+- Submit feedback.
+- Download acknowledgement.
+
+Do not expose internal administrative notes or other
+citizens' information.
+
+============================================================
+09. MY APPLICATIONS
+============================================================
+
+Create a citizen account interface accessible through
+the existing menu.
+
+Marathi title:
+
+माझे अर्ज
+
+Use passwordless verified mobile authentication.
+
+Display:
+
+- Upcoming appointments.
+- Previous appointments.
+- Active complaints.
+- Resolved complaints.
+- Submitted documents.
+- Citizen-visible notifications.
+- Downloadable receipts.
+- Profile information.
+- Logout.
+
+Citizens should be able to cancel or reschedule eligible
+appointments.
+
+When an appointment is cancelled, release its capacity
+through a server-side transaction.
+
+Keep historical records for authorized administrative
+review according to the configured retention policy.
+
+============================================================
+10. COMPLETE ADMIN DASHBOARD
+============================================================
+
+Create a separate administration interface.
+
+Routes:
+
+/admin
+/admin/login
+/admin/dashboard
+/admin/darbar
+/admin/appointments
+/admin/complaints
+/admin/departments
+/admin/notifications
+/admin/reports
+/admin/team
+/admin/settings
+/admin/audit-logs
+
+The dashboard must be protected by server-enforced
+authentication and authorization.
+
+Do not display the administrative dashboard in ordinary
+public navigation.
+
+Do not rely on a hidden URL for security.
+
+Use secure Firebase Authentication or an equivalent
+server-managed identity system.
+
+Require strong passwords and support multi-factor
+authentication for administrators.
+
+Do not hardcode administrator usernames or passwords.
+
+Provide a secure first-administrator setup procedure.
+
+Disable public administrator registration.
+
+ADMIN DASHBOARD DESIGN
+
+Create an elegant, professional operational dashboard.
+
+Use:
+
+- Deep navy blue.
+- Warm white.
+- Refined saffron accents.
+- Clean typography.
+- Rounded professional cards.
+- Responsive sidebar.
+- Mobile-friendly drawer.
+- Clear tables.
+- Search and filters.
+- Accessible status indicators.
+- Subtle animations.
+
+The admin dashboard can have its own professional layout.
+
+Do not change the existing public website design.
+
+============================================================
+11. ADMIN DASHBOARD OVERVIEW
+============================================================
+
+Display real-time operational statistics:
+
+- Total appointments.
+- Today's appointments.
+- Upcoming Janata Darbar.
+- Total available seats.
+- Registered citizens.
+- Total complaints.
+- New complaints.
+- Pending complaints.
+- Complaints under review.
+- Complaints in progress.
+- Resolved complaints.
+- Reopened complaints.
+- Overdue complaints.
+- Average resolution time.
+- Citizen satisfaction ratings.
+
+Provide real database-driven charts:
+
+- Daily appointment registrations.
+- Monthly complaint trends.
+- Complaint categories.
+- Area-wise service issues.
+- Department workload.
+- Resolution trends.
+- Pending versus resolved complaints.
+
+Include filters:
+
+- Today.
+- Yesterday.
+- Last seven days.
+- Last thirty days.
+- Current month.
+- Custom date range.
+
+Never generate fake statistics or fabricated performance
+numbers.
+
+Show zero or an appropriate empty state when no data exists.
+
+============================================================
+12. ADMIN — JANATA DARBAR MANAGEMENT
+============================================================
+
+Allow authorized administrators to:
+
+- Create a new Janata Darbar.
+- Save a draft.
+- Publish a session.
+- Edit a session.
+- Set date and time.
+- Set meeting duration.
+- Set venue and address.
+- Set optional map link.
+- Set maximum capacity.
+- Set registration opening and closing dates.
+- Configure appointment time slots.
+- Open registration.
+- Close registration.
+- Pause registration.
+- Postpone a meeting.
+- Cancel a meeting.
+- Mark a meeting completed.
+- Duplicate a previous session configuration.
+- View all registrations.
+- Export authorized registration lists.
+- Print attendance sheets.
+
+When an administrator changes a published meeting date,
+time or venue, notify affected registered citizens through
+the configured notification provider.
+
+Show a confirmation dialog before cancelling a session.
+
+Prevent reducing capacity below the number of active
+confirmed appointments.
+
+All published schedule changes must automatically reflect
+on the public website.
+
+Use the Asia/Kolkata timezone for display and scheduling.
+
+Store timestamps consistently in UTC.
+
+============================================================
+13. ADMIN — APPOINTMENT AND TOKEN MANAGEMENT
+============================================================
+
+Provide a searchable appointment table containing:
+
+- Token number.
+- Appointment ID.
+- Citizen name.
+- Mobile number.
+- Locality.
+- Issue category.
+- Session date.
+- Registration time.
+- Attendance status.
+- Assigned officer.
+- Actions.
+
+Allow authorized staff to:
+
+- Search by name, reference, mobile or token.
+- Filter by session.
+- View appointment details.
+- Verify QR codes.
+- Mark citizens checked in.
+- Mark citizens absent.
+- Call the next token.
+- Mark a meeting completed.
+- Cancel a registration.
+- Reschedule a registration.
+- Generate a replacement receipt.
+- Register walk-in citizens with appropriate consent.
+- Convert a meeting issue into a complaint.
+
+Provide a functional token queue.
+
+Statuses:
+
+- Registered.
+- Checked in.
+- Waiting.
+- Called.
+- In meeting.
+- Completed.
+- Absent.
+- Cancelled.
+
+Create an optional public token display at:
+
+/darbar/display
+
+Show only:
+
+- Current token.
+- Next token.
+- Session name.
+- Session venue.
+- General instructions.
+
+Never publicly display citizen names, telephone numbers
+or complaint details.
+
+============================================================
+14. ADMIN — COMPLAINT MANAGEMENT
+============================================================
+
+Create an advanced complaint management system.
+
+Allow viewing complaints through:
+
+- Table view.
+- Status board.
+- Individual complaint detail view.
+
+Each complaint must contain:
+
+- Unique reference.
+- Citizen details.
+- Category.
+- Locality.
+- Description.
+- Supporting photographs.
+- Supporting documents.
+- Assigned department.
+- Assigned staff member.
+- Priority.
+- Current status.
+- Submission timestamp.
+- Follow-up date.
+- Expected completion date.
+- Internal notes.
+- Citizen-visible remarks.
+- Complete history.
+
+Provide working actions:
+
+- Accept complaint.
+- Assign department.
+- Assign staff.
+- Update priority.
+- Add internal note.
+- Add public update.
+- Request information.
+- Forward to authority.
+- Record an official external reference.
+- Upload resolution photographs.
+- Mark resolved.
+- Close complaint.
+- Reopen complaint.
+- Archive according to retention policy.
+
+Prioritize cases by service urgency and impact.
+
+Never prioritize citizens based on political affiliation,
+religion, caste or personal relationships.
+
+Every administrative action must create an audit record.
+
+Keep private notes separate from citizen-visible updates.
+
+============================================================
+15. DEPARTMENT MANAGEMENT
+============================================================
+
+Allow administrators to create and manage departments.
+
+Examples:
+
+- Water Supply.
+- Roads.
+- Drainage.
+- Sanitation.
+- Health.
+- Education.
+- Electrical.
+- Public Works.
+- General Administration.
+
+Each department can have:
+
+- Department name.
+- Authorized contact.
+- Assigned staff.
+- Internal email.
+- Follow-up period.
+- Active or inactive status.
+- Pending case count.
+- Completed case count.
+
+Do not automatically send information to an external
+department without an authorized integration.
+
+Provide manual forwarding records where an API is
+unavailable.
+
+============================================================
+16. ADMINISTRATOR AND STAFF PERMISSIONS
+============================================================
+
+Implement role-based access control.
+
+ROLE 1 — SUPER ADMIN
+
+- Complete system management.
+- User and role management.
+- Website operational settings.
+- Reports.
+- Audit logs.
+- Security settings.
+
+ROLE 2 — OFFICE ADMIN
+
+- Manage appointments.
+- Manage complaints.
+- Manage schedules.
+- Generate reports.
+- Assign staff.
+
+ROLE 3 — STAFF MEMBER
+
+- View assigned cases.
+- Update permitted cases.
+- Add remarks.
+- Upload supporting evidence.
+- Perform authorized attendance operations.
+
+ROLE 4 — VIEWER
+
+- Read-only access to permitted records.
+- No editing.
+- No deletion.
+- No unauthorized exports.
+
+Enforce permissions in backend code and database security
+rules, not only through hidden frontend buttons.
+
+Prevent staff from granting themselves higher privileges.
+
+Implement session expiration and immediate access revocation.
+
+============================================================
+17. NOTIFICATIONS
+============================================================
+
+Implement an event-driven notification system.
+
+Support:
+
+- In-app notifications.
+- Email notifications.
+- SMS through an authorized provider.
+- WhatsApp Business API through an authorized provider.
+- PWA push notifications where supported.
+
+Notification events:
+
+- Appointment confirmed.
+- Appointment cancelled.
+- Appointment rescheduled.
+- Meeting reminder.
+- Token called.
+- Complaint received.
+- Complaint assigned.
+- Additional information required.
+- Complaint status updated.
+- Complaint resolved.
+- Complaint reopened.
+
+Implement server-side notification queues.
+
+Include:
+
+- Unique event identifiers.
+- Duplicate prevention.
+- Retry handling.
+- Failed notification logs.
+- Provider response tracking.
+- Delivery status where supported.
+- Notification preferences.
+- Opt-out controls.
+
+Use the citizen's selected communication language.
+
+Do not include sensitive complaint details in lock-screen
+notifications.
+
+Do not mix service notifications with promotional or
+political messaging.
+
+Never claim a message was delivered unless the relevant
+provider confirms delivery.
+
+If credentials are missing, keep in-app tracking operational
+and show the integration as unconfigured in the admin panel.
+
+============================================================
+18. REPORTS AND EXPORTS
+============================================================
+
+Allow authorized administrators to generate:
+
+- Daily appointment reports.
+- Janata Darbar attendance reports.
+- Monthly complaint reports.
+- Department-wise reports.
+- Area-wise reports.
+- Pending complaint reports.
+- Resolution reports.
+- Citizen feedback reports.
+- Custom date-range reports.
+
+Provide:
+
+- PDF export.
+- CSV export.
+- Excel export.
+- Print-friendly layouts.
+
+Support Marathi and Hindi Unicode characters in PDF reports.
+
+Use the existing GBP007 identity for report headers.
+
+Restrict access to personally identifiable information.
+
+Record exports in the administrative audit log.
+
+Protect spreadsheet exports against formula injection.
+
+Public reports must contain anonymized aggregate data only.
+
+============================================================
+19. WEBSITE MANAGEMENT FROM ADMIN
+============================================================
+
+Create an operational settings panel.
+
+Allow authorized administrators to update:
+
+- Next Janata Darbar.
+- Office address.
+- Office phone number.
+- Official email.
+- Office working hours.
+- Public notices.
+- Service categories.
+- Department information.
+- Citizen FAQs.
+- Appointment instructions.
+- Instagram URL.
+- Registration availability.
+- Notification preferences.
+
+Preserve the existing website design when updating content.
+
+Do not allow arbitrary executable HTML or JavaScript through
+the content management interface.
+
+Do not publish invented office information.
+
+============================================================
+20. MULTILINGUAL FUNCTIONALITY
+============================================================
+
+Implement complete support for:
+
+- Marathi.
+- Hindi.
+- English.
+
+Default language: Marathi.
+
+Every citizen-facing element must support all three languages:
+
+- Buttons.
+- Forms.
+- Labels.
+- Placeholders.
+- Validation messages.
+- Confirmation messages.
+- Schedule details.
+- Complaint categories.
+- Status descriptions.
+- Receipts.
+- Notifications.
+- Error messages.
+- Empty states.
+
+Use natural, grammatically correct and professionally
+written Marathi, Hindi and English.
+
+Maintain consistent terminology across the website.
+
+Do not rely on browser-based automatic translation.
+
+Keep the current language selection when navigating between
+sections and opening forms.
+
+Switching languages must not erase partially completed forms.
+
+Ensure that Devanagari characters, punctuation and vowel
+marks are never clipped.
+
+============================================================
+21. MOBILE APPLICATION AND PWA
+============================================================
+
+Preserve the existing installable PWA.
+
+Maintain:
+
+- Existing application icon featuring Ganesh Patil.
+- Existing BJP lotus website favicon.
+- Standalone application display.
+- Existing splash screen styling.
+- Existing fixed mobile bottom navigation.
+- Existing safe-area spacing.
+- Existing smooth scrolling.
+- Existing homepage portrait and animated background.
+
+The existing five mobile navigation tabs must work:
+
+1. मुख्यपृष्ठ
+2. सेवा
+3. दरबार
+4. विकास
+5. संपर्क
+
+Keep the Darbar tab visually prominent.
+
+New citizen forms must open in a premium mobile bottom
+sheet or an application-style internal page.
+
+Implement:
+
+- Proper keyboard handling.
+- Safe-area support.
+- Touch-friendly controls.
+- Native browser back-button support.
+- Accessible focus management.
+- Loading indicators.
+- Submission progress.
+- Error recovery.
+- Success confirmation.
+- Offline indicators.
+- Automatic safe refresh when connectivity returns.
+
+Cache the public application shell and static assets only.
+
+Never publicly cache admin pages, private API responses,
+citizen documents or confidential complaint information.
+
+When offline, do not display a false successful submission.
+
+Do not store private citizen information in an unprotected
+offline cache.
+
+Ensure old service worker caches cannot prevent deployment
+of updated functionality.
+
+============================================================
+22. DATABASE STRUCTURE
+============================================================
+
+Implement an appropriate database schema containing:
+
+users
+citizenProfiles
+adminUsers
+roles
+darbarSessions
+appointmentSlots
+appointments
+tokenCounters
+tokenQueue
+complaints
+complaintUpdates
+internalNotes
+departments
+attachments
+notifications
+notificationQueue
+feedback
+publicSettings
+announcements
+auditLogs
+
+Every relevant record should contain:
+
+- Unique ID.
+- Created timestamp.
+- Updated timestamp.
+- Created by.
+- Updated by.
+- Ownership information.
+- Current status.
+
+Implement indexes for:
+
+- Appointment session and token.
+- Citizen ownership.
+- Complaint reference.
+- Complaint status.
+- Department.
+- Assigned staff.
+- Creation date.
+- Upcoming appointments.
+- Follow-up deadlines.
+
+Use pagination for large administrative tables.
+
+Avoid loading the entire database whenever the dashboard
+opens.
+
+Use server-side aggregation or maintained counters for
+large dashboard statistics.
+
+============================================================
+23. SECURITY AND CITIZEN PRIVACY
+============================================================
+
+This application handles real citizen information.
+
+Implement appropriate security across all layers.
+
+- Deny unauthorized database access by default.
+- Verify authentication on protected requests.
+- Enforce role-based authorization.
+- Verify citizen record ownership.
+- Validate every server-side input.
+- Apply rate limits.
+- Prevent duplicate submissions.
+- Protect against XSS and CSRF.
+- Validate uploaded files.
+- Restrict private file access.
+- Protect administrative sessions.
+- Use HTTPS.
+- Keep server secrets out of frontend bundles.
+- Implement audit logging.
+- Configure backups and recovery.
+- Provide data retention and deletion procedures.
+- Collect only necessary citizen information.
+- Obtain appropriate consent.
+- Do not expose private records through predictable IDs.
+- Do not expose mobile numbers through public search.
+- Do not make database collections publicly readable.
+- Do not use citizen complaint data for political profiling
+  or promotional targeting.
+
+Keep the citizen service system separate from any voluntary
+JOIN #TEAMGBP007 membership activity.
+
+Submitting a complaint or booking an appointment must never
+automatically enrol someone as a political supporter.
+
+Provide an accessible privacy notice explaining what
+information is collected, why it is collected and how
+citizens can request assistance or deletion.
+
+============================================================
+24. PERFORMANCE AND USER EXPERIENCE
+============================================================
+
+Preserve the premium visual quality of the existing website.
+
+All newly created interfaces should match the current
+design language.
+
+Use:
+
+- Deep navy.
+- Warm ivory.
+- Refined saffron.
+- Matte typography.
+- Rounded corners.
+- Consistent spacing.
+- Subtle depth.
+- Smooth transitions.
+- Premium button interactions.
+
+Do not introduce:
+
+- White shine behind text.
+- Excessive glare.
+- Glossy effects.
+- Neon gradients.
+- Unnecessary glassmorphism.
+- Excessive animation.
+- Random colour changes.
+- Generic dashboard templates on public pages.
+
+Keep existing animated background photographs visible
+throughout the public website.
+
+Ensure that background images remain visible without
+compromising form readability.
+
+Respect reduced-motion preferences.
+
+Optimize image loading and avoid blocking form interactions
+with background animations.
+
+============================================================
+25. FUNCTIONAL TESTING — MANDATORY
+============================================================
+
+Before marking the project complete, test every workflow.
+
+TEST 01
+Administrator signs in and creates a new Janata Darbar.
+
+TEST 02
+Administrator publishes the session.
+
+TEST 03
+The published session appears on the public website.
+
+TEST 04
+Citizen verifies their mobile number.
+
+TEST 05
+Citizen books an appointment.
+
+TEST 06
+Citizen receives a real token and downloadable receipt.
+
+TEST 07
+Capacity decreases correctly.
+
+TEST 08
+Duplicate booking is rejected.
+
+TEST 09
+Two citizens attempt to book the final available seat.
+Only one booking must succeed.
+
+TEST 10
+Citizen cancels a booking.
+Available capacity increases correctly.
+
+TEST 11
+Administrator reschedules a session.
+Citizen records and notifications update correctly.
+
+TEST 12
+Citizen submits a complaint with photographs.
+
+TEST 13
+Complaint appears in the administrative dashboard.
+
+TEST 14
+Administrator assigns the complaint to a department.
+
+TEST 15
+Citizen tracks the complaint.
+
+TEST 16
+Administrator adds a private note.
+Citizen must not see the private note.
+
+TEST 17
+Administrator adds a public update.
+Citizen must see the public update.
+
+TEST 18
+Administrator marks the complaint resolved.
+
+TEST 19
+Citizen confirms resolution or reopens the issue.
+
+TEST 20
+Administrator generates a PDF and Excel report.
+
+TEST 21
+Unauthorized users cannot access admin routes or data.
+
+TEST 22
+One citizen cannot access another citizen's records.
+
+TEST 23
+All data remains available after refreshing and restarting.
+
+TEST 24
+All three languages work correctly.
+
+TEST 25
+All mobile navigation buttons work from every section.
+
+TEST 26
+Existing website animations and homepage remain unchanged.
+
+TEST 27
+The PWA opens correctly after installation.
+
+TEST 28
+The website handles network failures without creating
+duplicate records.
+
+TEST 29
+Notification failures are logged and retried.
+
+TEST 30
+Existing UI is compared against the original screenshots.
+
+Test at the following viewport sizes:
+
+320 × 568
+360 × 800
+375 × 812
+390 × 844
+393 × 852
+430 × 932
+768 × 1024
+1024 × 768
+1366 × 768
+1440 × 900
+1920 × 1080
+
+Test desktop, mobile portrait, mobile landscape and
+standalone PWA modes.
+
+Fix all console errors, broken links, overflow issues,
+missing assets, failed requests, broken buttons and
+incorrect database permissions.
+
+============================================================
+26. FINAL DELIVERY REQUIREMENTS
+============================================================
+
+Deliver the complete integrated application.
+
+Provide:
+
+1. Updated source code.
+2. Working citizen appointment system.
+3. Working complaint management system.
+4. Working application tracking.
+5. Fully protected administration dashboard.
+6. Functional database integration.
+7. Database schema and indexes.
+8. Firebase security rules.
+9. Storage security rules.
+10. Server-side functions.
+11. Environment variable example file.
+12. First administrator setup instructions.
+13. OTP configuration instructions.
+14. Notification provider configuration instructions.
+15. Deployment instructions.
+16. PWA configuration.
+17. Backup and recovery instructions.
+18. Automated tests where possible.
+19. A final working-feature checklist.
+20. A list of external integrations still requiring credentials.
+
+Do not leave decorative buttons that have no functionality.
+
+Do not create fake registrations.
+
+Do not create fake citizen records.
+
+Do not create fake administrative statistics.
+
+Do not claim an integration is working without testing it.
+
+Do not put development-only credentials into production.
+
+Do not replace my existing approved website design.
+
+If external credentials are required, complete all independent
+implementation work first, then clearly explain exactly
+which credentials I need to configure.
+
+The final product must function as a professional
+constituency office management system that can be used
+by Ganesh Patil, authorized office staff and citizens.
+
+START IMPLEMENTING THE COMPLETE SYSTEM NOW.
+
+Do not stop after providing a plan.

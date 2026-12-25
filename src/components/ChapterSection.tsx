@@ -1,30 +1,49 @@
 import React, { useState } from 'react';
 import {
   ACTION_LABELS,
+  CITIZEN_LABELS,
+  OFFICE_MAP_URL,
   SCHEDULE_LABEL,
   SECTION_NAMES,
+  SESSION_STATE_LABELS,
   VVMC_URL,
   type ChapterData,
   type LangIndex,
 } from '../data/gbpContent';
 import { photoUrl, translate } from '../utils/gbpHelpers';
+import {
+  formatIstDateTime,
+  type DarbarSessionPublic,
+  type PublicSettings,
+} from '../utils/officeApi';
+import { OfficeMapCard } from './OfficeMapCard';
 
 interface ChapterSectionProps {
   chapter: ChapterData;
   lang: LangIndex;
   seen: boolean;
+  sessions: DarbarSessionPublic[];
+  registrationEnabled: boolean;
+  settings: PublicSettings | null;
   registerSectionRef: (id: string, el: HTMLElement | null) => void;
   registerDriftRef: (key: string, el: HTMLDivElement | null) => void;
   onNavigate: (hash: string) => void;
+  onOpenOfficeModal: (mode: 'book' | 'complaint' | 'track' | 'privacy') => void;
+  onOpenRoute: (route: string) => void;
 }
 
 export const ChapterSection: React.FC<ChapterSectionProps> = ({
   chapter,
   lang,
   seen,
+  sessions,
+  registrationEnabled,
+  settings,
   registerSectionRef,
   registerDriftRef,
   onNavigate,
+  onOpenOfficeModal,
+  onOpenRoute,
 }) => {
   // First accordion open by default; only one expanded per group
   const [openAccordion, setOpenAccordion] = useState<number>(0);
@@ -33,20 +52,148 @@ export const ChapterSection: React.FC<ChapterSectionProps> = ({
   const sectionLabel = translate(SECTION_NAMES[chapter.index], lang);
   const imgSrc = photoUrl(chapter.photoId, import.meta.env.BASE_URL);
 
+  const nextSession =
+    chapter.index === 1
+      ? sessions.find((s) => s.state === 'Open') || sessions[0] || null
+      : null;
+
+  const renderDarbarLiveCard = () => {
+    if (chapter.index !== 1) return null;
+    if (!nextSession) {
+      return (
+        <div className="darbar-live-box empty">
+          <div className="darbar-live-tag">
+            {translate('सध्याची स्थिती|वर्तमान स्थिति|Live Schedule', lang)}
+          </div>
+          <p>{translate(chapter.lead, lang)}</p>
+        </div>
+      );
+    }
+
+    const stateKey = nextSession.state === 'Open' ? 'published' : nextSession.state.toLowerCase();
+    const stateLabel = translate(SESSION_STATE_LABELS[stateKey] || nextSession.state, lang);
+    const isFull = nextSession.available <= 0;
+
+    return (
+      <div className="darbar-live-box">
+        <div className="darbar-live-top">
+          <span className="darbar-live-tag">
+            {translate('पुढील जनता दरबार|अगला जनता दरबार|Next Janata Darbar', lang)}
+          </span>
+          <span className={`darbar-state-chip${nextSession.state === 'Open' && !isFull ? ' open' : ''}`}>
+            {isFull ? translate('क्षमता पूर्ण|सीटें भर गईं|Full', lang) : stateLabel}
+          </span>
+        </div>
+        <h3>{nextSession.title}</h3>
+        <div className="darbar-live-meta">
+          <span>{formatIstDateTime(nextSession.at, lang)}</span>
+          <span>{nextSession.venue}</span>
+          <span>
+            {translate('उपलब्ध जागा|उपलब्ध सीटें|Available seats', lang)}:{' '}
+            <strong>
+              {nextSession.available}/{nextSession.capacity}
+            </strong>
+          </span>
+        </div>
+        {nextSession.instructions && (
+          <p className="darbar-live-note">{nextSession.instructions}</p>
+        )}
+      </div>
+    );
+  };
+
+  const renderOfficeDetails = () => {
+    if (chapter.index !== 6) return null;
+    const hasConfigured =
+      Boolean(settings?.officeAddress) ||
+      Boolean(settings?.officePhone) ||
+      Boolean(settings?.officeEmail) ||
+      Boolean(settings?.officeHours);
+
+    return (
+      <div className="office-extras">
+        {hasConfigured ? (
+          <dl className="office-meta-card">
+            {settings?.officeAddress && (
+              <>
+                <dt>{translate('पत्ता|पता|Address', lang)}</dt>
+                <dd>{settings.officeAddress}</dd>
+              </>
+            )}
+            {settings?.officeHours && (
+              <>
+                <dt>{translate('वेळ|समय|Hours', lang)}</dt>
+                <dd>{settings.officeHours}</dd>
+              </>
+            )}
+            {settings?.officePhone && (
+              <>
+                <dt>{translate('दूरध्वनी|फ़ोन|Phone', lang)}</dt>
+                <dd>{settings.officePhone}</dd>
+              </>
+            )}
+            {settings?.officeEmail && (
+              <>
+                <dt>{translate('ईमेल|ईमेल|Email', lang)}</dt>
+                <dd>{settings.officeEmail}</dd>
+              </>
+            )}
+          </dl>
+        ) : null}
+
+        {settings?.publicNotice ? (
+          <div className="office-public-notice">{settings.publicNotice}</div>
+        ) : null}
+
+        <OfficeMapCard lang={lang} customMapUrl={settings?.mapUrl || OFFICE_MAP_URL} />
+      </div>
+    );
+  };
+
   const renderActions = () => {
     switch (chapter.index) {
       case 1:
         return (
-          <a
-            className="cta"
-            href="#guide"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate('#guide');
-            }}
-          >
-            {translate(ACTION_LABELS.prepareVisit, lang)}
-          </a>
+          <div className="darbar-action-group">
+            <button
+              type="button"
+              className="cta"
+              onClick={() => onOpenOfficeModal('book')}
+              disabled={!registrationEnabled}
+            >
+              {translate(CITIZEN_LABELS.bookAppointment, lang)}
+            </button>
+            <button
+              type="button"
+              className="office-outline-btn"
+              onClick={() => onOpenOfficeModal('complaint')}
+            >
+              {translate(CITIZEN_LABELS.registerComplaint, lang)}
+            </button>
+            <button
+              type="button"
+              className="office-outline-btn"
+              onClick={() => onOpenOfficeModal('track')}
+            >
+              {translate(CITIZEN_LABELS.trackApplication, lang)}
+            </button>
+            <button
+              type="button"
+              className="office-link-btn"
+              onClick={() => onOpenRoute('/darbar/display')}
+            >
+              {translate(CITIZEN_LABELS.liveTokenDisplay, lang)} ↗
+            </button>
+            <a
+              href="#guide"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate('#guide');
+              }}
+            >
+              {translate(ACTION_LABELS.prepareVisit, lang)}
+            </a>
+          </div>
         );
       case 2:
         return (
@@ -63,14 +210,22 @@ export const ChapterSection: React.FC<ChapterSectionProps> = ({
         );
       case 3:
         return (
-          <a
-            className="cta"
-            href={VVMC_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {translate(ACTION_LABELS.visitVvmc, lang)}
-          </a>
+          <div className="darbar-action-group">
+            <button
+              type="button"
+              className="cta"
+              onClick={() => onOpenOfficeModal('complaint')}
+            >
+              {translate(CITIZEN_LABELS.registerComplaint, lang)}
+            </button>
+            <a
+              href={VVMC_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {translate(ACTION_LABELS.visitVvmc, lang)} ↗
+            </a>
+          </div>
         );
       case 4:
         return (
@@ -102,6 +257,13 @@ export const ChapterSection: React.FC<ChapterSectionProps> = ({
           <>
             <a
               className="cta"
+              href={settings?.mapUrl || OFFICE_MAP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {translate('Google Maps वर पाहा|Google Maps में खोलें|Open in Google Maps', lang)}
+            </a>
+            <a
               href={VVMC_URL}
               target="_blank"
               rel="noopener noreferrer"
@@ -138,7 +300,13 @@ export const ChapterSection: React.FC<ChapterSectionProps> = ({
             {sectionLabel}
           </div>
           <h2>{translate(chapter.heading, lang)}</h2>
-          <p>{translate(chapter.lead, lang)}</p>
+
+          {chapter.index === 1 ? (
+            renderDarbarLiveCard()
+          ) : (
+            <p>{translate(chapter.lead, lang)}</p>
+          )}
+
           {chapter.body ? (
             <>
               <br />
@@ -172,6 +340,8 @@ export const ChapterSection: React.FC<ChapterSectionProps> = ({
               })}
             </div>
           ) : null}
+
+          {renderOfficeDetails()}
 
           <div className="actions">{renderActions()}</div>
         </div>

@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "nextSessionId": 1,
+  "nextAppointmentNum": 1,
+  "nextComplaintNum": 1,
+  "adminUsers": [],
+  "darbarSessions": [],
+  "appointments": [],
+  "complaints": [],
+  "departments": [
+    {
+      "id": "dept-1",
+      "name": "Water Supply",
+      "contactName": "",
+      "internalEmail": "",
+      "followUpDays": 7,
+      "active": true,
+      "createdAt": "2026-12-25T04:07:58.226Z",
+      "updatedAt": "2026-12-25T04:07:58.226Z"
+    },
+    {
+      "id": "dept-2",
+      "name": "Roads",
+      "contactName": "",
+      "internalEmail": "",
+      "followUpDays": 7,
+      "active": true,
+      "createdAt": "2026-12-25T04:07:58.226Z",
+      "updatedAt": "2026-12-25T04:07:58.226Z"
+    },
+    {
+      "id": "dept-3",
+      "name": "Drainage",
+      "contactName": "",
+      "internalEmail": "",
+      "followUpDays": 7,
+      "active": true,
+      "createdAt": "2026-12-25T04:07:58.226Z",
+      "updatedAt": "2026-12-25T04:07:58.226Z"
+    },
+    {
+      "id": "dept-4",
+      "name": "Sanitation",
+      "contactName": "",
+      "internalEmail": "",
+      "followUpDays": 7,
+      "active": true,
+      "createdAt": "2026-12-25T04:07:58.226Z",
+      "updatedAt": "2026-12-25T04:07:58.226Z"
+    },
+    {
+      "id": "dept-5",
+      "name": "Health",
+      "contactName": "",
+      "internalEmail": "",
+      "followUpDays": 7,
+      "active": true,
+      "createdAt": "2026-12-25T04:07:58.226Z",
+      "updatedAt": "2026-12-25T04:07:58.226Z"
+    },
+    {
+      "id": "dept-6",
+      "name": "Education",
+      "contactName": "",
+      "internalEmail": "",
+      "followUpDays": 7,
+      "active": true,
+      "createdAt": "2026-12-25T04:07:58.226Z",
+      "updatedAt": "2026-12-25T04:07:58.226Z"
+    },
+    {
+      "id": "dept-7",
+      "name": "Electrical",
+      "contactName": "",
+      "internalEmail": "",
+      "followUpDays": 7,
+      "active": true,
+      "createdAt": "2026-12-25T04:07:58.226Z",
+      "updatedAt": "2026-12-25T04:07:58.226Z"
+    },
+    {
+      "id": "dept-8",
+      "name": "Public Works",
+      "contactName": "",
+      "internalEmail": "",
+      "followUpDays": 7,
+      "active": true,
+      "createdAt": "2026-12-25T04:07:58.226Z",
+      "updatedAt": "2026-12-25T04:07:58.226Z"
+    },
+    {
+      "id": "dept-9",
+      "name": "General Administration",
+      "contactName": "",
+      "internalEmail": "",
+      "followUpDays": 7,
+      "active": true,
+      "createdAt": "2026-12-25T04:07:58.226Z",
+      "updatedAt": "2026-12-25T04:07:58.226Z"
+    }
+  ],
+  "notificationQueue": [],
+  "auditLogs": [],
+  "publicSettings": {
+    "officeAddress": "",
+    "officePhone": "",
+    "officeEmail": "",
+    "officeHours": "",
+    "publicNotice": "",
+    "instagramUrl": "https://www.instagram.com/gbp007_ganeshbalkrishnapatil/",
+    "mapUrl": "https://maps.app.goo.gl/V5y8kWTCHyaKK3Mb8",
+    "registrationEnabled": true,
+    "updatedAt": "2026-12-25T04:07:58.226Z"
+  }
+}

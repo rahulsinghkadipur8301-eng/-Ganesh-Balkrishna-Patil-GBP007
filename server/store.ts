@@ -1,0 +1,329 @@
+import {
+  createHash,
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+} from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import type {
+  AdminRole,
+  AdminUserRecord,
+  AttachmentMeta,
+  DepartmentRecord,
+  LangCode,
+  OfficeDatabase,
+  PublicSettings,
+} from './types';
+
+export const OFFICE_MAP_URL = 'https://maps.app.goo.gl/V5y8kWTCHyaKK3Mb8';
+export const OFFICE_COORDS = { lat: 19.4167048, lng: 72.8460512 } as const;
+export const DEFAULT_INSTAGRAM_URL =
+  'https://www.instagram.com/gbp007_ganeshbalkrishnapatil/';
+
+const DATA_DIR = path.resolve(process.cwd(), process.env.DATA_DIR || 'data');
+const DB_FILE = path.join(DATA_DIR, 'office-store.json');
+export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
+
+function ensureDirs(): void {
+  fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true, mode: 0o700 });
+}
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+function createInitialDepartments(): DepartmentRecord[] {
+  const ts = nowIso();
+  const names = [
+    'Water Supply',
+    'Roads',
+    'Drainage',
+    'Sanitation',
+    'Health',
+    'Education',
+    'Electrical',
+    'Public Works',
+    'General Administration',
+  ];
+  return names.map((name, i) => ({
+    id: `dept-${i + 1}`,
+    name,
+    contactName: '',
+    internalEmail: '',
+    followUpDays: 7,
+    active: true,
+    createdAt: ts,
+    updatedAt: ts,
+  }));
+}
+
+function createEmptyDb(): OfficeDatabase {
+  const ts = nowIso();
+  const settings: PublicSettings = {
+    officeAddress: '',
+    officePhone: '',
+    officeEmail: '',
+    officeHours: '',
+    publicNotice: '',
+    instagramUrl: DEFAULT_INSTAGRAM_URL,
+    mapUrl: OFFICE_MAP_URL,
+    registrationEnabled: true,
+    updatedAt: ts,
+  };
+  return {
+    version: 1,
+    nextSessionId: 1,
+    nextAppointmentNum: 1,
+    nextComplaintNum: 1,
+    adminUsers: [],
+    darbarSessions: [],
+    appointments: [],
+    complaints: [],
+    departments: createInitialDepartments(),
+    notificationQueue: [],
+    auditLogs: [],
+    publicSettings: settings,
+  };
+}
+
+let cachedDb: OfficeDatabase | null = null;
+let txChain: Promise<void> = Promise.resolve();
+
+function loadDb(): OfficeDatabase {
+  if (cachedDb) return cachedDb;
+  ensureDirs();
+  if (!fs.existsSync(DB_FILE)) {
+    cachedDb = createEmptyDb();
+    persistDb(cachedDb);
+    return cachedDb;
+  }
+  const raw = fs.readFileSync(DB_FILE, 'utf8');
+  cachedDb = JSON.parse(raw) as OfficeDatabase;
+  return cachedDb;
+}
+
+function persistDb(db: OfficeDatabase): void {
+  ensureDirs();
+  const tmpFile = `${DB_FILE}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), {
+    encoding: 'utf8',
+    mode: 0o600,
+  });
+  fs.renameSync(tmpFile, DB_FILE);
+}
+
+/** Read-only snapshot access (never mutates persisted state). */
+export function readDb(): OfficeDatabase {
+  return loadDb();
+}
+
+/** Strictly serialized transactional mutation with atomic disk commit. */
+export async function withTransaction<T>(
+  fn: (db: OfficeDatabase) => T | Promise<T>,
+): Promise<T> {
+  const prev = txChain;
+  let release!: () => void;
+  txChain = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await prev;
+  try {
+    const db = loadDb();
+    const draft = structuredClone(db);
+    const result = await fn(draft);
+    persistDb(draft);
+    cachedDb = draft;
+    return result;
+  } finally {
+    release();
+  }
+}
+
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString('hex');
+  const derived = scryptSync(password, salt, 64).toString('hex');
+  return `scrypt:${salt}:${derived}`;
+}
+
+export function verifyPassword(password: string, storedHash: string): boolean {
+  const parts = storedHash.split(':');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const [, salt, hashHex] = parts;
+  const actual = scryptSync(password, salt, 64);
+  const expected = Buffer.from(hashHex, 'hex');
+  if (actual.length !== expected.length) return false;
+  return timingSafeEqual(actual, expected);
+}
+
+export function timingSafeStringMatch(a: string, b: string): boolean {
+  const ha = createHash('sha256').update(a).digest();
+  const hb = createHash('sha256').update(b).digest();
+  return timingSafeEqual(ha, hb);
+}
+
+export function generateOpaqueToken(bytes = 24): string {
+  return randomBytes(bytes).toString('hex');
+}
+
+export function generateReference(prefix: 'JD' | 'GR', seq: number): string {
+  const year = new Date().getFullYear();
+  return `GBP-${prefix}-${year}-${String(seq).padStart(6, '0')}`;
+}
+
+export function addAudit(
+  db: OfficeDatabase,
+  actor: { id: string; name: string; role: AdminRole },
+  action: string,
+  target: string,
+  summary: string,
+): void {
+  db.auditLogs.unshift({
+    id: `aud-${randomBytes(8).toString('hex')}`,
+    at: nowIso(),
+    actorId: actor.id,
+    actorName: actor.name,
+    role: actor.role,
+    action,
+    target,
+    summary: summary.slice(0, 400),
+  });
+  if (db.auditLogs.length > 2000) {
+    db.auditLogs.length = 2000;
+  }
+}
+
+export function queueNotification(
+  db: OfficeDatabase,
+  input: {
+    ref: string;
+    status: string;
+    phone: string;
+    lang: LangCode;
+    token: number | null;
+    sessionAt: string | null;
+    venue: string | null;
+    notifyConsent: boolean;
+  },
+): void {
+  if (!input.notifyConsent) return;
+  const hasWebhook = Boolean(
+    process.env.NOTIFY_URL?.startsWith('https://') && process.env.NOTIFY_TOKEN,
+  );
+  const ts = nowIso();
+  const eventId = `evt-${createHash('sha256')
+    .update(`${input.ref}:${input.status}:${input.sessionAt ?? ''}:${Date.now()}`)
+    .digest('hex')
+    .slice(0, 16)}`;
+
+  db.notificationQueue.unshift({
+    id: `ntf-${randomBytes(8).toString('hex')}`,
+    eventId,
+    ref: input.ref,
+    status: input.status,
+    phone: input.phone,
+    lang: input.lang,
+    token: input.token,
+    sessionAt: input.sessionAt,
+    venue: input.venue,
+    tries: 0,
+    dueAt: Date.now(),
+    state: hasWebhook ? 'queued' : 'unconfigured',
+    lastError: hasWebhook ? '' : 'Notification webhook not configured',
+    createdAt: ts,
+    updatedAt: ts,
+  });
+  if (db.notificationQueue.length > 2000) {
+    db.notificationQueue.length = 2000;
+  }
+}
+
+const ALLOWED_MIME_EXT: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'application/pdf': '.pdf',
+};
+
+function matchesMagicBytes(buf: Buffer, mimeType: string): boolean {
+  if (buf.length < 12) return false;
+  if (mimeType === 'image/jpeg') {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mimeType === 'image/png') {
+    return (
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47
+    );
+  }
+  if (mimeType === 'image/webp') {
+    return (
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  if (mimeType === 'application/pdf') {
+    return buf.subarray(0, 5).toString('ascii') === '%PDF-';
+  }
+  return false;
+}
+
+export function saveValidatedAttachment(
+  input: { name?: unknown; mimeType?: unknown; dataBase64?: unknown },
+  kind: 'evidence' | 'resolution',
+): AttachmentMeta | null {
+  if (!input || typeof input !== 'object') return null;
+  const mimeType = typeof input.mimeType === 'string' ? input.mimeType.trim() : '';
+  const ext = ALLOWED_MIME_EXT[mimeType];
+  if (!ext) {
+    throw Object.assign(new Error('Unsupported file type'), { statusCode: 415 });
+  }
+  const b64 = typeof input.dataBase64 === 'string' ? input.dataBase64 : '';
+  if (!b64 || b64.length > 3_100_000) {
+    throw Object.assign(new Error('File exceeds 2 MB limit'), { statusCode: 415 });
+  }
+  const buf = Buffer.from(b64, 'base64');
+  if (buf.length === 0 || buf.length > 2_100_000 || !matchesMagicBytes(buf, mimeType)) {
+    throw Object.assign(new Error('Invalid or corrupted file'), { statusCode: 415 });
+  }
+  ensureDirs();
+  const id = `att-${randomBytes(12).toString('hex')}`;
+  const storedName = `${id}${ext}`;
+  const resolved = path.resolve(UPLOADS_DIR, storedName);
+  if (!resolved.startsWith(UPLOADS_DIR + path.sep)) {
+    throw Object.assign(new Error('Invalid file path'), { statusCode: 400 });
+  }
+  fs.writeFileSync(resolved, buf, { mode: 0o600 });
+
+  return {
+    id,
+    filename: storedName,
+    mimeType,
+    size: buf.length,
+    kind,
+    uploadedAt: nowIso(),
+  };
+}
+
+export function resolveAttachmentPath(filename: string): string | null {
+  if (!/^att-[a-f0-9]{24}\.(jpg|png|webp|pdf)$/.test(filename)) return null;
+  const resolved = path.resolve(UPLOADS_DIR, filename);
+  if (!resolved.startsWith(UPLOADS_DIR + path.sep)) return null;
+  if (!fs.existsSync(resolved)) return null;
+  return resolved;
+}
+
+/** Protect CSV spreadsheet exports against formula injection. */
+export function csvCell(value: unknown): string {
+  const s = String(value ?? '');
+  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return `"${safe.replaceAll('"', '""')}"`;
+}
+
+export function sanitizeAdminUser(u: AdminUserRecord) {
+  const { passwordHash: _omitted, ...safe } = u;
+  return safe;
+}
