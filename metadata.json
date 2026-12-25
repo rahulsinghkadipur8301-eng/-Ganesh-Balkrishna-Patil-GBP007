@@ -1,0 +1,6 @@
+{
+  "name": "Ganesh Patil • GBP007",
+  "description": "Official public website and mobile PWA for Ganesh Patil (Ward 18, Vasai East) — Janata Darbar, local services, development priorities, biography, and constituency office.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

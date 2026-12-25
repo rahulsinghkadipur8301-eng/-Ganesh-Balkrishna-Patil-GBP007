@@ -1,0 +1,19 @@
+#darbar .actions{gap:10px 16px}
+#darbar .actions button{font:600 16px system-ui;color:#102a43;border-bottom:2px solid #cf712a;padding:6px 0}
+#panel.work,.admin{font:16px/1.5 system-ui;color:#102a43;overflow-wrap:anywhere}
+.work label,.work input,.work textarea,.work select,.admin label,.admin input,.admin select,.admin textarea{display:block;box-sizing:border-box;width:100%;font:inherit}
+.work label,.admin label{margin:12px 0}
+.work input,.work textarea,.work select,.admin input,.admin select,.admin textarea{padding:10px;background:white;color:#102a43;border:1px solid #abb8bc;border-radius:10px;margin-top:4px}
+.work input[type=checkbox]{display:inline;width:18px;height:18px;vertical-align:middle}
+.work button,.admin button{font:600 16px system-ui;padding:12px 17px;color:white;background:#102a43;border:0;border-radius:28px;margin:5px 5px 5px 0;cursor:pointer}
+.work button:hover,.admin button:hover{background:#974609}
+.work button:disabled,.admin button:disabled{opacity:.55}
+.work h2,.admin h2{font:700 24px/1.35 system-ui;margin:8px 0}
+.work article,.admin article{background:white;padding:16px;border-radius:16px;margin:12px 0;border:1px solid #ecdfcf}
+.work output,.admin output{display:block;color:#96390c}
+.work strong{display:block;font-size:18px}
+.admin{background:#fffaf2;max-width:1140px;margin:auto;padding:20px}
+.admin .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.admin img{max-width:100%}
+.admin summary{cursor:pointer;padding:10px 0;font-weight:700}
+.admin h1{border-top:4px solid #ed852e;padding-top:18px}

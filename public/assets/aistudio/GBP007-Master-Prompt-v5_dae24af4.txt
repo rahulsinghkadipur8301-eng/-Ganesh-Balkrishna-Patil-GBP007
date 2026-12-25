@@ -1,0 +1,110 @@
+GBP007 | GOOGLE AI STUDIO BUILD | MASTER PROMPT V5
+Update my existing Ganesh Patil website and mobile PWA in place. Implement the changes now, run the project, compare it with the supplied working reference and fix any differences. Return the working implementation and a short test report. Do not stop at a plan or design explanation. Leave deployment under my control.
+
+01. Use the exact supplied version
+
+The accompanying GBP007-Website-Kit-v5.zip contains a runnable reference in reference/. If the files have already been extracted, locate reference/index.html, style.css, app.js, sw.js and gbp/. Read the entire CSS including its final overrides. Those overrides fix the old arch crop and change the footer, hero and navigation. Treat the final rendered page, the exact assets and the translations in app.js as authoritative. Disregard earlier GBP007 mockups and instructions that conflict with this revision.
+
+Primary entry is reference/index.html. The optional preview.html is a device comparison tool only. Do not turn the website into a framed phone mockup or embed the reference as an iframe. Reproduce the real responsive page using the current project's conventions. If needed, serve the reference on a separate local origin so its service worker cannot interfere with the app. No login to the private preview is required. If the archive cannot be read, identify which extracted files are missing. Do not substitute new portraits, stock images, invented content or a previous design.
+
+02. Preserve the project
+
+Inspect the package scripts, routing, shared layout, translations, data fetching, existing PWA, deployment base and event logic before editing. Keep the current framework. Port the reference HTML, styles, interactions and data into the existing public components. In React, use component state, refs, effects and cleanup in place of global innerHTML or event handlers. Isolate the public styles from admin, forms and private pages. Preserve existing routes, bookings, QR tokens, staff/admin tools, sign-in, database rules, APIs, SEO, user records, environment variables and saved preferences. No destructive migrations or account changes. Existing pages outside the reference must remain reachable. Never replace the live project with the static demo or use its sample empty states in place of verified live data.
+
+Copy reference/gbp/ to the equivalent static directory, typically public/gbp/. Preserve the original filenames, font licences and transparent PNG. Resolve all URLs under the deployment base. Use photo-00.webp through photo-22.webp, all 23 unique photos, and portrait.png, the same 1044 × 1506 maroon-waistcoat cutout. Do not change the face, clothes, pose, colours, proportions or transparency. Use the original lotus.svg and the provided icons. Avoid duplicating image binaries in components. Before public release flag any photos requiring clearance, especially children, hospital scenes or private paperwork.
+
+03. Layout and identity
+
+Build ONE continuous public page with seven main sections and an unnumbered footer. The order and stable anchor IDs are #home, #darbar, #guide, #services, #work, #about, #office, then #team. Keep the existing application's route URLs where required. Support direct links and browser Back. Redirect the obsolete #gallery anchor to #team. Remove the standalone gallery section, gallery menu item, gallery pagination and former “07 / छायाचित्रे” label. Keep the footer photo viewer. Contact is now section 07.
+
+Use the supplied Eczar Bold for display headings, Noto Sans Devanagari Bold for Marathi and Hindi labels, system sans for body copy and the Georgia-style GBP007 wordmark. Match the reference hierarchy, consistent heading sizes, number markers, fine saffron rules, cream background #fffaf2, navy #102a43 and saffron accents. Retain the flat, matte dimensional text treatment. No white shine behind text, luminous hotspots, glossy reflections, glitter, circular halos or bright blurred panels.
+
+Keep a fixed warm-white header with the original BJP lotus at top left followed by GBP in navy and 007 in saffron. Logo returns home. Desktop links are Home, About, Janata Darbar, Priorities and Contact. Show a language selector and menu on the right. The menu reaches every chapter and the team footer. Use a thin saffron scroll progress line, active location indication and accessible focus styles. Collapse the horizontal links when space runs out. Keep the real site edge-to-edge. Hide preview-only device controls in normal production and installed mode.
+
+04. First screen
+
+Match the reference at desktop 1440 × 900 and phone 390 × 844 first. Keep the main portrait still relative to the hero, moving subtly only as the section scrolls away. Keep the four photographic tracks in motion underneath. Use a single dark navy translucent veil, strongest behind the text and lighter near the portrait. Copy the final gradient values in style.css. Keep naturally visible photos without a white wash. Do not insert extra stats, cards or badges.
+
+Desktop: hero is 100svh including the header. Position the portrait at 49% horizontal centre, bottom 0, height 84%, max-width 38%, object-fit contain. Left and right groups are 34% wide, inset 1%, vertically centred at 53%. Left side shows नगरसेवक, गणेश पाटील, प्रभाग क्र. १८ • वसई पूर्व, then the rotating line. Right side shows नगरसेवक प्रभाग, जनता दरबार and the solid saffron pill वेळापत्रक पाहा → linking to #darbar. Keep the Instagram icon and label at bottom left and down arrow at bottom right. Use the exact reference translations for Hindi and English.
+
+Mobile portrait: reserve the persistent bottom dock and device safe area from the first paint. Hero height is calc(100svh - var(--bar)). Keep name and rotating line above the portrait, Janata Darbar and schedule button below. Start with the top group at 20%, portrait at 48% horizontal centre, 49% height and 17.5% bottom offset, lower group at 87%. Fade only the bottom of the cutout. Position a circular Instagram icon at the right near the shoulder. Use the short-phone overrides from the end of style.css. Prevent overlap with hair, sleeves, name, tagline, CTA and bottom tabs on every language and screen size.
+
+05. Automatic rotating lines
+
+Only the tagline changes. Keep the name, position, location and schedule button stationary. Start on line 1 and cycle every 4000ms in this exact order. Use a 550ms ease-out reveal from opacity 0 and translateY(7px) to opacity 1 and zero offset. Reserve the text area so long translations never shift the photo or controls. No typewriter, ticker, flashing or jarring resets.
+
+Marathi
+1. लोकांमध्ये, लोकांसोबत
+2. तुमचा प्रश्न, आपली जबाबदारी
+3. प्रत्येक मुलाला शिक्षणाची संधी
+4. सुरक्षित रस्ते, सुलभ प्रवास
+
+Hindi
+1. लोगों के बीच, लोगों के साथ
+2. आपका सवाल, हमारी ज़िम्मेदारी
+3. हर बच्चे को पढ़ने का अवसर
+4. सुरक्षित सड़कें, आसान सफ़र
+
+English
+1. Among the people, alongside them
+2. Your concerns, our responsibility
+3. A chance to learn for every child
+4. Safer roads, easier journeys
+
+Stop advancing while the hero is offscreen, the tab is hidden, a dialog is open or reduced motion is requested. Resume from the same line. Translate in place when language changes. Mount one timer only and clean it up.
+
+06. Gap-free background motion
+
+Mount one fixed, decorative, pointer-events:none and aria-hidden wall below the header. Keep it mounted throughout the seven public sections. Use four equal-height horizontal tracks and a solid navy footer over the wall. No visible play/pause button. Preserve system reduced-motion support and pause when hidden or a dialog is open. The wall moves independently of vertical scrolling. Scrolling controls opacity, never resets horizontal progress.
+
+Use numeric IDs from photo-NN.webp. Repeat each sequence twice as identical adjacent groups within the same flex track.
+Row 1: [0,13,6,22,1,5] left, 55s, delay -1s
+Row 2: [9,11,20,15,14,8] right, 62s, delay -58s
+Row 3: [2,7,16,10,18,3] left, 53s, delay -3s
+Row 4: [21,12,4,19,17] right, 60s, delay -59s
+
+Each track is width:max-content, display:flex, height:25%, no gap and no flex shrink. Animate the complete track from translate3d(0,0,0) to translate3d(-50%,0,0), linear infinite, reverse even rows. Wide IDs are 0,1,6,11,14,16. Use desktop widths 23vw wide, 16vw standard, 20.2vw on row 4. Mobile uses 63vw wide and 42vw standard. Use object-fit:cover, object-position:50% 8% only for the decorative tiles. Preserve the fine 1.3px ivory borders inside tile dimensions. Never insert empty tracks or spaces. Ensure a single group is at least as wide as the viewport. If needed extend both copies identically before animation. Reserve dimensions, decode images and verify all image paths. Do not start with missing tiles. Maintain phase during language changes, navigation and resize.
+
+Drive wall opacity with one passive scroll listener and requestAnimationFrame. Let r = clamp(scrollY / (0.78 × viewportHeight), 0, 1). Opacity = 0.88 - 0.55 × r. It reaches 0.33 in later sections with only a subtle #fffaf222 warm tint. Keep photos discernible there. Reverse smoothly on return. Keep the footer opaque. Do not apply opacity to text.
+
+07. Interior sections, photos and scroll motion
+
+Use a centered 1240px maximum grid with 7% column gap and alternating layouts. Text then image on mobile. Each section fills the usable screen below the header and above the mobile dock, expanding when needed for longer text, accessibility zoom or live data. Never cut content to force a fixed height. Retain native touch scrolling and smooth anchor navigation with header offset. Avoid scroll trapping or forced snaps.
+
+Critical photo correction: Every main section photograph must display the complete original image including heads and hands. A uniform rounded rectangle on all four corners, radius clamp(16px,1.6vw,26px), 16px at typical phone width. Use a centered fit-content wrapper with max-width:100%, overflow:hidden, line-height:0. Images are display:block, width:auto, height:auto, max-width:100%, max-height:62svh desktop or 44svh portrait mobile, object-fit:contain, border-radius:inherit and transform:none. No arches, semicircles, domes, asymmetric corners, internal zoom or cover crops. Apply the scroll drift to the wrapper only. For a 390px phone the office desk image should be about 345 × 325px and the group photo 345 × 214px. Preserve their natural ratio.
+
+02 #darbar — photo-00.webp on the left. Show the next published session, schedule and live booking status if available. When none exists use the translated empty state in app.js. Link to visit preparation.
+03 #guide — photo-07.webp on the right. Three expandable steps covering time and place, documents and follow-up. Link to the schedule.
+04 #services — photo-11.webp on the left. Expandable water, roads/streetlights and waste guidance. Retain working official service links including https://vvcmc.in/.
+05 #work — photo-06.webp on the right. Education, infrastructure and youth opportunities as proposed priorities. Keep any verified projects and actual status separately. Link to About.
+06 #about — photo-19.webp on the left. Use the trilingual biography from the reference and JOIN #TEAMGBP007 linking to #team.
+07 #office — photo-01.webp on the right. Use only confirmed office details. If unavailable show the reference fallback, municipal link and Home action.
+
+For each numbered chapter use the exact translations and actions from app.js. First accordion open by default, keyboard accessible, one expanded per group. Use real details/summary or equivalent. Reveal each chapter once at 7% intersection. Copy lifts 54px with a short delay, photos enter with a saffron wipe retracting from scaleY(1) to 0 over 900ms. Use the reference easing, subtle heading line reveal and accordion motion. Constrain portrait parallax to 12% of its height. Interior photo drift is gentle and reduced on mobile. Do not let transforms move an image outside its section. Keep content visible if observers are unavailable. Respect prefers-reduced-motion across all motion.
+
+08. Footer and Instagram
+
+Create the unnumbered #team footer in deep navy #0b2239 with a 4px saffron top border. Use an animated fan of five clickable photos in this order: photo-11, photo-13, photo-06, photo-21, photo-01. Follow the reference for overlap, white frames, angles, centre stacking and entrance. Keep it contained on narrow screens.
+
+Directly below the photos display लोकांमध्ये, लोकांसोबत in Marathi, लोगों के बीच, लोगों के साथ in Hindi or Among the people, alongside them in English. Then display JOIN #TEAMGBP007 with JOIN in ivory and #TEAMGBP007 in saffron. Keep the translated paragraph, Instagram follow button and visible @gbp007_ganeshbalkrishnapatil. Use the exact same Instagram destination from the hero icon, footer button and handle:
+https://www.instagram.com/gbp007_ganeshbalkrishnapatil/
+
+Open Instagram in a new tab with noopener noreferrer. Do not add a fake join or automatic follow action. Finish with the logo, About, Janata Darbar, Services, Priorities, Contact and back-to-top button. Preserve clearance above the mobile dock. Footer photos open a dialog at the selected photo. Keep the reference 23-photo viewer sequence, photo count, previous/next wraparound, Escape, arrow keys, close button, backdrop dismissal, focus return and body scroll lock. Do not recreate a separate gallery chapter.
+
+09. Mobile navigation and PWA
+
+Five fixed equal-width app tabs, ALWAYS visible including the first screen in mobile portrait. Home → #home, Services → #services, Darbar → #darbar, Priorities → #work, Contact → #office. Marathi labels मुख्यपृष्ठ, सेवा, दरबार, विकास, संपर्क. Reuse the exact SVG paths and translated labels from the reference. Make Darbar the centre highlighted icon. Provide visible selected state, aria-current, tap feedback and at least 44px touch targets. Reflect the active section during manual scroll. Guide maps to Darbar, About to Priorities and footer to Contact. Reserve 70px plus env(safe-area-inset-bottom). Support native back navigation, keyboard focus, screen rotation, and safe areas in standalone mode.
+
+Preserve Marathi as initial default, remember the selected language and change document lang, headings, tabs, dialogs, errors, empty states and all public labels without resetting scroll. Keep the language selector and hamburger accessible. Never invent achievements, office hours, dates, statistics or testimonials.
+
+Integrate the supplied gbp/manifest.webmanifest into the actual project. Preserve a pre-existing installed app ID and correct deployment scope. Use one linked manifest and one registered service worker. Set display standalone, short_name GBP007, theme #102a43 and background #fffaf2. Use portrait icon-192.png and icon-512.png for regular icons, maskable-512.png for maskable, apple-touch-icon.png for iOS. Use lotus.svg as browser favicon with favicon-32.png and favicon-16.png fallbacks. Resolve icon paths relative to the final manifest location. Include viewport-fit=cover and allow user zoom. Launch directly into the website. Never show the device simulator in the installed app.
+
+Adapt reference/sw.js to the host build and actual asset names. Use the existing PWA plugin if present. Serve a fresh public shell and versioned approved static assets with an offline fallback. Do not cache session-specific HTML, personal details, bookings, private data, authentication responses, tokens, QR codes, private APIs or staff and admin requests. Never confirm or queue a booking offline. Use network-only for real availability. Remove only obsolete caches belonging to this app. Support safe upgrades without destroying work. Avoid fake install prompts.
+
+10. Acceptance and handover
+
+Run the production build and existing tests. Compare against the supplied reference in Marathi, Hindi and English at 1440×900, 1366×768, 1920×1080, 768×1024, 430×932, 390×844, 375×812, 360×800, 320×568 and landscape. Inspect real browser renders, including safe areas, 200% zoom and reduced motion. Check all seven chapters and the footer. Confirm that #office is number 07 and that no old gallery tab, white glow, pause control or arched crop remains.
+
+Test all four tagline changes for at least 16 seconds. Inspect every row just before and after its animation boundary and after orientation changes. Verify coverage and absence of layout jumps, blank tiles or image drift into text. Check for 404s and console errors. Confirm the corrected desk and group images are completely visible. Test menu, navigation, every dock tab, language persistence, accordions, Instagram targets, footer fan and full viewer, deep links, Back and scroll restoration. Check existing booking and admin flows without modifying production records. Verify manifest, icon URLs, worker scope, offline fallback and installed mode where possible.
+
+Fix any differences found. Return a working preview, concise changed-file list, desktop and mobile captures if supported, and actual pass/fail results. Distinguish emulation from physical-device testing and identify anything unavailable. Do not claim untested PWA installation or connected services. Do not publish, alter access settings or delete existing data.
