@@ -413,14 +413,17 @@ body {
 }
 
 .gbp-site .insta {
-  left: 4.2%;
+  left: auto;
+  right: calc(4.2% + 58px);
   padding: 0 18px;
+  z-index: 3;
 }
 
 .gbp-site .down {
   right: 4.2%;
   width: 46px;
   font: 24px Georgia, serif;
+  z-index: 3;
 }
 
 .gbp-site .insta:hover,
@@ -932,93 +935,130 @@ body {
 
   .gbp-site #home {
     height: calc(100svh - var(--bar));
-    min-height: 500px;
+    height: calc(100dvh - var(--bar));
+    min-height: 520px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(var(--h) + clamp(10px, 1.8svh, 18px)) 4% clamp(16px, 2.4svh, 26px);
+    overflow: hidden;
   }
 
   .gbp-site #home::before {
     background: linear-gradient(
-      #081f37bd,
-      #071d35bb 30%,
-      #071e3540 47%,
-      #071e3555 60%,
-      #071e35df 85%
+      #081f37c8 0%,
+      #071d35bf 28%,
+      #071e3538 44%,
+      #071e3548 58%,
+      #071e35d8 78%,
+      #071e35f2 100%
     );
   }
 
+  .gbp-site #home::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 36%;
+    background: linear-gradient(transparent, #071e35d6 48%, #071e35f2 100%);
+    pointer-events: none;
+    z-index: 2;
+  }
+
   .gbp-site .portrait {
-    height: 61%;
-    bottom: 13.5%;
+    position: absolute;
+    height: clamp(290px, calc(100% - var(--h) - 268px), 535px);
+    bottom: clamp(114px, 15.5%, 146px);
     left: 50%;
-    max-width: 98%;
-    -webkit-mask-image: linear-gradient(black 82%, transparent);
-    mask-image: linear-gradient(black 82%, transparent);
+    max-width: 96%;
+    -webkit-mask-image: linear-gradient(black 68%, transparent 99%);
+    mask-image: linear-gradient(black 68%, transparent 99%);
+    z-index: 1;
   }
 
   .gbp-site .left,
   .gbp-site .right {
-    top: max(17.5%, calc(var(--h) + 56px));
-    width: 100%;
-    left: 0;
+    position: relative;
+    top: auto;
+    left: auto;
     right: auto;
-    padding: 0 4%;
+    bottom: auto;
+    transform: none;
+    width: 100%;
+    padding: 0 2%;
+    z-index: 3;
+    animation: gbp-arrive 0.72s ease-out both;
   }
 
   .gbp-site .right {
-    top: 85.5%;
+    margin-top: auto;
   }
 
   .gbp-site .hero-subrole {
-    font-size: min(3.4vw, 1.85svh);
-    margin-top: 0.12em;
-    text-shadow: 0 2px 12px #071e35ee, 0 1px 4px #071e35;
+    font-size: min(3.45vw, 1.85svh);
+    margin-top: 0.14em;
+    color: #ffe3bc;
+    text-shadow: 0 2px 14px #041222f5, 0 1px 4px #041222;
   }
 
   .gbp-site #home small {
     font-size: min(3.6vw, 2svh);
+    text-shadow: 0 2px 10px #041222e6;
   }
 
   .gbp-site #home h1 {
-    font-size: min(12vw, 6.4svh);
-    margin: 0.13em 0 -0.08em;
+    font-size: min(11.6vw, 6svh);
+    margin: 0.08em 0 -0.06em;
   }
 
   :lang(en) .gbp-site #home h1 {
-    font-size: min(10.5vw, 5.8svh);
+    font-size: min(10.2vw, 5.5svh);
   }
 
   .gbp-site #home h2 {
-    font-size: min(9vw, 5.2svh);
-    margin: 0.1em 0 0;
+    font-size: min(8.8vw, 4.9svh);
+    margin: 0.08em 0 0.08em;
   }
 
   .gbp-site #home p {
-    font-size: min(4vw, 2.25svh);
+    font-size: min(3.9vw, 2.15svh);
+    margin-top: 0.15em;
   }
 
   .gbp-site .tagline {
-    top: calc(100% + 5px);
-    left: 0;
-    padding: 0 4%;
-    font-size: clamp(13px, 3.8vw, 19px);
+    position: static;
+    top: auto;
+    left: auto;
+    width: 100%;
+    margin-top: 0.25em;
+    padding: 0 2%;
+    min-height: 1.4em;
+    font-size: clamp(13px, 3.65vw, 18px);
+    text-shadow: 0 2px 10px #041222e0;
   }
 
   .gbp-site #home .cta {
-    margin-top: 0.25em;
+    margin-top: 0.35em;
     min-height: 44px;
     padding: 0.72em 1.45em 0.62em;
     font-size: 15px;
+    box-shadow: 0 8px 22px #04122255;
   }
 
   .gbp-site .insta {
-    top: 35%;
+    position: absolute;
+    top: auto;
     left: auto;
-    right: 4%;
-    bottom: auto;
+    right: 16px;
+    bottom: clamp(16px, 2.4svh, 26px);
     width: 44px;
     min-height: 44px;
+    z-index: 4;
     font-size: 0;
     gap: 0;
     padding: 0;
+    box-shadow: 0 6px 18px #04122266;
   }
 
   .gbp-site .insta .insta-label {
@@ -1175,32 +1215,28 @@ body {
   }
 }
 
-/* Short-phone overrides (exact final overrides from reference/style.css) */
+/* Short-phone overrides (flex layout protects header clearance automatically) */
 @media (max-height: 660px) and (orientation: portrait) {
-  .gbp-site #home .left {
-    top: 22%;
-  }
-  .gbp-site #home .right {
-    top: 86%;
+  .gbp-site #home {
+    padding-top: calc(var(--h) + 6px);
+    padding-bottom: 12px;
   }
   .gbp-site #home h1 {
-    font-size: 5.8svh;
+    font-size: min(10.8vw, 5.5svh);
+  }
+  .gbp-site #home h2 {
+    font-size: min(8.2vw, 4.5svh);
+  }
+  .gbp-site .insta {
+    bottom: 12px;
+    right: 12px;
   }
 }
 
 @media (max-aspect-ratio: 1/1) and (max-height: 700px) {
   .gbp-site .portrait {
-    height: 52%;
-    bottom: 16%;
-  }
-  .gbp-site #home .left {
-    top: max(20.5%, calc(var(--h) + 54px));
-  }
-  .gbp-site #home .right {
-    top: 86%;
-  }
-  .gbp-site .tagline {
-    top: 100%;
+    height: clamp(250px, calc(100% - var(--h) - 218px), 360px);
+    bottom: 108px;
   }
 }
 
