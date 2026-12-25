@@ -15,8 +15,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T04:07:58.226Z",
-      "updatedAt": "2026-12-25T04:07:58.226Z"
+      "createdAt": "2026-12-25T10:41:21.439Z",
+      "updatedAt": "2026-12-25T10:41:21.439Z"
     },
     {
       "id": "dept-2",
@@ -25,8 +25,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T04:07:58.226Z",
-      "updatedAt": "2026-12-25T04:07:58.226Z"
+      "createdAt": "2026-12-25T10:41:21.439Z",
+      "updatedAt": "2026-12-25T10:41:21.439Z"
     },
     {
       "id": "dept-3",
@@ -35,8 +35,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T04:07:58.226Z",
-      "updatedAt": "2026-12-25T04:07:58.226Z"
+      "createdAt": "2026-12-25T10:41:21.439Z",
+      "updatedAt": "2026-12-25T10:41:21.439Z"
     },
     {
       "id": "dept-4",
@@ -45,8 +45,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T04:07:58.226Z",
-      "updatedAt": "2026-12-25T04:07:58.226Z"
+      "createdAt": "2026-12-25T10:41:21.439Z",
+      "updatedAt": "2026-12-25T10:41:21.439Z"
     },
     {
       "id": "dept-5",
@@ -55,8 +55,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T04:07:58.226Z",
-      "updatedAt": "2026-12-25T04:07:58.226Z"
+      "createdAt": "2026-12-25T10:41:21.439Z",
+      "updatedAt": "2026-12-25T10:41:21.439Z"
     },
     {
       "id": "dept-6",
@@ -65,8 +65,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T04:07:58.226Z",
-      "updatedAt": "2026-12-25T04:07:58.226Z"
+      "createdAt": "2026-12-25T10:41:21.439Z",
+      "updatedAt": "2026-12-25T10:41:21.439Z"
     },
     {
       "id": "dept-7",
@@ -75,8 +75,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T04:07:58.226Z",
-      "updatedAt": "2026-12-25T04:07:58.226Z"
+      "createdAt": "2026-12-25T10:41:21.439Z",
+      "updatedAt": "2026-12-25T10:41:21.439Z"
     },
     {
       "id": "dept-8",
@@ -85,8 +85,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T04:07:58.226Z",
-      "updatedAt": "2026-12-25T04:07:58.226Z"
+      "createdAt": "2026-12-25T10:41:21.439Z",
+      "updatedAt": "2026-12-25T10:41:21.439Z"
     },
     {
       "id": "dept-9",
@@ -95,8 +95,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T04:07:58.226Z",
-      "updatedAt": "2026-12-25T04:07:58.226Z"
+      "createdAt": "2026-12-25T10:41:21.439Z",
+      "updatedAt": "2026-12-25T10:41:21.439Z"
     }
   ],
   "notificationQueue": [],
@@ -110,6 +110,6 @@
     "instagramUrl": "https://www.instagram.com/gbp007_ganeshbalkrishnapatil/",
     "mapUrl": "https://maps.app.goo.gl/V5y8kWTCHyaKK3Mb8",
     "registrationEnabled": true,
-    "updatedAt": "2026-12-25T04:07:58.226Z"
+    "updatedAt": "2026-12-25T10:41:21.438Z"
   }
 }

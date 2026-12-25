@@ -1,0 +1,1930 @@
+PROJECT: GBP007 — GANESH BALKRISHNA PATIL
+NAGARSEVAK JANATA DARBAR
+
+CRITICAL PRODUCTION BACKEND REPAIR
+VERCEL DEPLOYMENT COMPATIBILITY
+COMPLETE FUNCTIONALITY IMPLEMENTATION
+
+LIVE WEBSITE:
+https://ganesh-patil-gbp007.vercel.app/
+
+============================================================
+IMPORTANT — READ THE ENTIRE PROMPT BEFORE IMPLEMENTATION
+============================================================
+
+Act as a highly experienced senior full-stack developer,
+Vercel deployment engineer, Firebase architect, database
+engineer, API developer, application security engineer and
+production quality assurance specialist.
+
+You are responsible for repairing my EXISTING application
+and making every Janata Darbar functionality genuinely
+operational in production.
+
+My website is already deployed on Vercel.
+
+The frontend is visually complete and approved.
+
+However, the production backend is currently failing.
+
+You must inspect the entire existing codebase, diagnose
+the actual root cause, implement the necessary corrections
+and ensure that the complete application works after being
+deployed to Vercel.
+
+Do not simply provide suggestions.
+
+Do not stop after explaining the problem.
+
+Implement the actual solutions in the existing project.
+
+============================================================
+01. CRITICAL LIVE WEBSITE ERRORS
+============================================================
+
+The live production website was manually tested.
+
+A dummy complaint was submitted through the existing
+complaint registration form.
+
+The form returned:
+
+Request failed (404)
+
+The complaint tracking system was also tested and returned:
+
+Request failed (404)
+
+The following production API endpoints were confirmed
+to be returning HTTP 404 errors:
+
+https://ganesh-patil-gbp007.vercel.app/api/complaints
+
+https://ganesh-patil-gbp007.vercel.app/api/track
+
+https://ganesh-patil-gbp007.vercel.app/api/schedule
+
+https://ganesh-patil-gbp007.vercel.app/api/public/settings
+
+These errors are affecting:
+
+- Janata Darbar session availability.
+- Appointment registration.
+- Complaint registration.
+- Complaint reference generation.
+- Complaint tracking.
+- Public settings.
+- Administrative data communication.
+
+The appointment registration modal opens but displays
+that no upcoming sessions are available.
+
+The Next button remains disabled.
+
+The complaint registration form opens but fails during
+submission.
+
+The tracking form opens but fails during submission.
+
+Investigate and resolve every one of these failures.
+
+Do not assume that the absence of an upcoming session
+is a legitimate empty database result when the schedule
+API itself is failing.
+
+============================================================
+02. ABSOLUTE UI AND DESIGN PROTECTION
+============================================================
+
+THIS IS THE MOST IMPORTANT DESIGN INSTRUCTION.
+
+DO NOT CHANGE MY EXISTING WEBSITE UI.
+
+DO NOT REDESIGN ANY PART OF MY WEBSITE.
+
+DO NOT REBUILD THE WEBSITE FROM SCRATCH.
+
+The current website design has been finalized.
+
+Preserve the following exactly:
+
+- Existing homepage.
+- Existing transparent Ganesh Patil portrait.
+- Existing portrait size and positioning.
+- Existing background photographs.
+- Existing moving background image rows.
+- Existing background opacity.
+- Existing continuous motion graphics.
+- Existing animations.
+- Existing rotating homepage text.
+- Existing typography.
+- Existing font sizes.
+- Existing colour palette.
+- Existing spacing.
+- Existing BJP lotus logo.
+- Existing header.
+- Existing navigation.
+- Existing menu.
+- Existing mobile bottom navigation.
+- Existing language selector.
+- Existing Instagram integration.
+- Existing website sections.
+- Existing section order.
+- Existing rounded photograph corners.
+- Existing footer.
+- Existing JOIN #TEAMGBP007 section.
+- Existing PWA.
+- Existing application icon.
+- Existing favicon.
+- Existing responsive breakpoints.
+- Existing appointment booking modal.
+- Existing complaint registration modal.
+- Existing complaint tracking modal.
+- Existing administration dashboard design.
+
+Do not change existing photographs or assets.
+
+Do not remove any existing feature.
+
+Do not introduce an alternative homepage.
+
+Do not change existing Marathi, Hindi or English content
+unless necessary to display accurate operational messages.
+
+Do not introduce unnecessary design libraries.
+
+Only modify interface elements where necessary to handle
+loading, validation, success, failure, authentication or
+missing operational functionality.
+
+All necessary additional elements must follow the current
+design language.
+
+Capture baseline screenshots before modifying the project.
+
+Compare before and after screenshots to ensure that the
+existing visual appearance remains intact.
+
+============================================================
+03. COMPLETE PROJECT AUDIT
+============================================================
+
+Before modifying the code, inspect:
+
+- package.json
+- Existing package lock file
+- vite.config.ts or vite.config.js
+- vercel.json
+- tsconfig.json
+- index.html
+- server.ts
+- server.js
+- server.mjs
+- Existing Express server
+- Existing API directory
+- Existing backend directory
+- Existing database configuration
+- Existing Firebase configuration
+- Existing authentication configuration
+- Existing administrative routes
+- Existing frontend API utilities
+- Existing service worker
+- Existing PWA manifest
+- Existing environment variable references
+- Existing frontend build commands
+- Existing production build output
+- Existing deployment configuration
+- Existing .gitignore
+- Existing .vercelignore
+
+Identify the actual framework and architecture being used.
+
+Determine whether the backend currently depends on:
+
+- Google AI Studio's local development server.
+- A development-only Express server.
+- Vite development middleware.
+- A localhost API.
+- A hardcoded development port.
+- A development proxy.
+- A backend server excluded from the production build.
+- A missing Vercel Function.
+- Incorrect frontend API URLs.
+- Incorrect Vercel rewrites.
+- A missing production environment variable.
+- A missing database connection.
+- An ephemeral SQLite database.
+- An in-memory database.
+- File-based JSON storage.
+- Incompatible serverless architecture.
+- Incorrect HTTP methods.
+- A frontend and backend request format mismatch.
+- A service worker intercepting API requests.
+
+Trace every frontend API request to its actual
+server-side handler and persistent database operation.
+
+Create an internal route inventory showing:
+
+- Frontend component.
+- Requested URL.
+- HTTP method.
+- Request payload.
+- Backend handler.
+- Authentication requirement.
+- Database operation.
+- Expected response.
+- Actual response.
+
+Identify the exact reason for the production failures.
+
+Fix the root cause before adding secondary functionality.
+
+============================================================
+04. VERCEL-COMPATIBLE BACKEND ARCHITECTURE
+============================================================
+
+The final application must work on Vercel after a normal
+production deployment.
+
+The website must not depend on a separately running local
+development server.
+
+Maintain the current frontend framework.
+
+If the application uses React, Vite and Express, retain
+the existing frontend and adapt the backend to a supported
+Vercel architecture.
+
+Use one of the following appropriate approaches based on
+the existing codebase:
+
+- Vercel Node.js Functions.
+- Vercel-supported Express integration.
+- Framework-native server-side API routes.
+- A shared Vercel Function with correctly configured
+  routing for the existing API endpoints.
+- An existing persistent backend connected through
+  correctly configured production API URLs.
+
+Prefer a same-origin architecture where frontend requests
+use relative paths such as:
+
+/api/schedule
+/api/appointments
+/api/complaints
+/api/track
+/api/public/settings
+
+If the project is a Vite application with a shared
+server-side handler, an appropriate example structure is:
+
+project-root/
+  api/
+    index.ts
+  server/
+    app.ts
+    database.ts
+    authentication.ts
+    middleware/
+    routes/
+      schedule.ts
+      appointments.ts
+      complaints.ts
+      tracking.ts
+      settings.ts
+      admin.ts
+    services/
+    validators/
+  src/
+  public/
+  package.json
+  vercel.json
+  vite.config.ts
+  .env.example
+
+This is an architectural example.
+
+Adapt it to the actual existing project.
+
+Do not blindly replace a better existing architecture.
+
+Use supported Vercel handler exports.
+
+Keep shared backend utilities outside the api directory
+where appropriate.
+
+Do not require an independently persistent process
+listening on localhost for deployed API requests.
+
+Do not depend on:
+
+app.listen(3000)
+
+or any other development-only port as the sole mechanism
+for serving production requests.
+
+Separate local development startup from the production
+serverless handler where necessary.
+
+Use a compatible Node.js runtime.
+
+Ensure all server-side runtime dependencies are included
+in production dependencies.
+
+Ensure backend files are committed and included in
+the Vercel deployment.
+
+Do not deploy only the frontend dist folder if doing so
+excludes the required API functions.
+
+============================================================
+05. FIX VERCEL ROUTING AND REWRITES
+============================================================
+
+Inspect the existing vercel.json carefully.
+
+Check whether a single-page application fallback is
+intercepting API requests.
+
+Ensure that:
+
+- /api/* requests reach the appropriate backend.
+- API requests do not return index.html.
+- API requests do not return the React application shell.
+- API requests do not accidentally redirect to the homepage.
+- API requests do not return Vercel's generic 404 page.
+- Nested API paths work correctly.
+- Static assets continue loading correctly.
+- Existing frontend routes continue working.
+- Administrative routes work on direct navigation.
+- Refreshing an internal application page works.
+- Existing hash-based navigation continues functioning.
+- PWA manifest and service worker paths remain valid.
+
+Configure the API routing before the frontend fallback.
+
+If using a shared API handler, preserve the original
+requested API route and HTTP method when rewriting.
+
+Implement the correct configuration for the chosen
+Vercel architecture.
+
+Do not add conflicting rewrites or multiple unnecessary
+routing systems.
+
+Verify the effective Vercel build output and generated
+function routes using the appropriate Vercel build tools
+where available.
+
+============================================================
+06. FIX FRONTEND API COMMUNICATION
+============================================================
+
+Inspect every occurrence of:
+
+fetch()
+axios
+API_BASE_URL
+VITE_API_URL
+localhost
+127.0.0.1
+/api/
+process.env
+import.meta.env
+
+Create or repair a centralized API client.
+
+Use same-origin production endpoints by default whenever
+the backend is hosted in the same Vercel project.
+
+The API client must:
+
+- Send the correct HTTP method.
+- Send the correct request body.
+- Include authentication when required.
+- Set appropriate request headers.
+- Support JSON requests.
+- Support document upload requests.
+- Validate response content types.
+- Handle unsuccessful HTTP responses.
+- Handle invalid JSON responses.
+- Handle HTML responses received from API routes.
+- Handle request timeouts.
+- Handle unavailable internet connections.
+- Handle expired sessions.
+- Prevent duplicate submissions.
+- Preserve form contents when a request fails.
+- Display accurate loading states.
+- Display user-friendly translated error messages.
+- Record safe diagnostic request identifiers.
+
+Do not attempt to parse HTML as JSON.
+
+Do not silently catch errors and return empty data.
+
+Do not display fake successful registration messages.
+
+Do not automatically retry a complaint or booking
+submission without an idempotency mechanism.
+
+Preserve the existing frontend components and connect
+them to functioning production APIs.
+
+============================================================
+07. PERSISTENT PRODUCTION DATABASE
+============================================================
+
+All registrations must be stored permanently in a
+production-compatible database.
+
+First inspect the existing database.
+
+If an existing production database is already configured
+and contains valid records, preserve that database and
+repair its integration.
+
+Do not delete, reset or overwrite existing citizen data.
+
+If the current project has no suitable persistent database,
+use Firebase Cloud Firestore as the default solution.
+
+Recommended backend services:
+
+- Firebase Authentication.
+- Firebase Admin SDK.
+- Cloud Firestore.
+- Firebase Storage for private attachments.
+- Vercel Node.js Functions for server-side APIs.
+
+Alternatively, reuse an existing managed PostgreSQL
+database if the project is already built around it.
+
+Do not unnecessarily migrate between database providers.
+
+Do not use the following as permanent production storage:
+
+- Local SQLite files on an ephemeral serverless filesystem.
+- Temporary filesystem directories.
+- In-memory JavaScript arrays.
+- JSON files written at runtime.
+- Browser localStorage.
+- Browser sessionStorage.
+- Temporary global variables.
+- Mock databases.
+
+All records must remain accessible after:
+
+- Browser refresh.
+- Logging out.
+- Server cold start.
+- Vercel redeployment.
+- Opening the website from another device.
+
+Implement database connection reuse suitable for the
+chosen serverless environment.
+
+Use database transactions for capacity management,
+token generation and complaint reference generation.
+
+============================================================
+08. FIREBASE AND ENVIRONMENT VARIABLES
+============================================================
+
+If Firebase is used, implement proper server-side
+Firebase Admin SDK initialization.
+
+Use environment variables such as:
+
+FIREBASE_PROJECT_ID
+FIREBASE_CLIENT_EMAIL
+FIREBASE_PRIVATE_KEY
+FIREBASE_STORAGE_BUCKET
+
+Use appropriate frontend Firebase configuration variables
+only where required.
+
+Example public configuration names:
+
+VITE_FIREBASE_API_KEY
+VITE_FIREBASE_AUTH_DOMAIN
+VITE_FIREBASE_PROJECT_ID
+VITE_FIREBASE_STORAGE_BUCKET
+VITE_FIREBASE_APP_ID
+VITE_FIREBASE_MESSAGING_SENDER_ID
+
+Adapt variable names to the existing project.
+
+Never expose the following through VITE_ variables:
+
+- Firebase Admin private key.
+- Service account credentials.
+- Admin passwords.
+- Database administrator credentials.
+- Server authentication secrets.
+- Private notification provider keys.
+
+Handle multiline private keys correctly when stored in
+environment variables.
+
+Prevent duplicate Firebase Admin initialization.
+
+Validate required environment variables at runtime.
+
+If configuration is missing, return a meaningful structured
+configuration error and log the missing variable name
+on the server without exposing its value.
+
+Do not return misleading 404 errors for missing database
+credentials.
+
+Create a complete .env.example file containing placeholder
+values only.
+
+Create a VERCEL_SETUP.md file explaining:
+
+- Exact variable names.
+- Purpose of each variable.
+- Where to obtain each value.
+- Whether the variable is public or private.
+- Which Vercel environment requires it.
+- How to configure Preview and Production separately.
+- How to redeploy after configuration.
+
+Do not commit real credentials.
+
+============================================================
+09. DATABASE COLLECTIONS AND RELATIONSHIPS
+============================================================
+
+Implement or repair the required database structure.
+
+Suggested collections or tables:
+
+- users
+- adminUsers
+- roles
+- darbarSessions
+- appointments
+- appointmentSlots
+- tokenCounters
+- tokenQueue
+- complaints
+- complaintUpdates
+- internalNotes
+- attachments
+- departments
+- publicSettings
+- notifications
+- notificationQueue
+- auditLogs
+- feedback
+- idempotencyKeys
+
+Preserve existing collection names if already established.
+
+Each record must have appropriate fields for:
+
+- Unique ID.
+- Creation timestamp.
+- Last updated timestamp.
+- Owner identifier.
+- Current status.
+- Authorized administrative changes.
+
+Implement required database indexes.
+
+Implement server-side validation.
+
+Implement secure ownership checks.
+
+Implement safe pagination.
+
+Avoid downloading the entire database into the frontend.
+
+============================================================
+10. REQUIRED PRODUCTION API ENDPOINTS
+============================================================
+
+Repair the existing endpoints and implement any missing
+routes required by the current frontend.
+
+Preserve existing API contracts wherever possible.
+
+The following is the minimum expected functional coverage.
+
+PUBLIC ENDPOINTS
+
+GET /api/health
+
+Check whether the server-side application is running.
+
+Return a minimal safe JSON response.
+
+GET /api/schedule
+
+Return published upcoming Janata Darbar sessions,
+real availability and registration status.
+
+GET /api/public/settings
+
+Return permitted public configuration information.
+
+POST /api/appointments
+
+Create an appointment securely.
+
+POST /api/complaints
+
+Create a complaint and generate a persistent reference.
+
+POST /api/track
+
+Retrieve an authorized appointment or complaint using
+the existing tracking form.
+
+POST /api/appointments/cancel
+
+Allow eligible appointment cancellation with ownership
+verification.
+
+GET /api/queue
+
+Return public token information without private citizen data.
+
+ADMINISTRATIVE ENDPOINTS
+
+POST /api/admin/login
+POST /api/admin/logout
+GET /api/admin/session
+
+GET /api/admin/dashboard
+
+GET /api/admin/sessions
+POST /api/admin/sessions
+PATCH /api/admin/sessions/:id
+
+GET /api/admin/appointments
+GET /api/admin/appointments/:id
+PATCH /api/admin/appointments/:id
+
+GET /api/admin/complaints
+GET /api/admin/complaints/:id
+PATCH /api/admin/complaints/:id
+
+POST /api/admin/complaints/:id/updates
+
+GET /api/admin/settings
+PATCH /api/admin/settings
+
+GET /api/admin/reports
+
+Implement these routes or equivalent existing routes
+with correctly matched frontend requests.
+
+Do not create redundant parallel API systems.
+
+Every required endpoint must have a real backend handler.
+
+Return consistent structured JSON responses.
+
+Use appropriate HTTP status codes:
+
+200 — Successful request.
+201 — Record created.
+400 — Invalid input.
+401 — Authentication required.
+403 — Permission denied.
+404 — Requested record or route genuinely absent.
+405 — Unsupported HTTP method.
+409 — Duplicate or capacity conflict.
+413 — Attachment too large.
+422 — Invalid submitted data.
+429 — Rate limit reached.
+500 — Unexpected server error.
+503 — Database or required service unavailable.
+
+Return an application-level error code and a safe message.
+
+Distinguish a missing API route from a record that does
+not exist.
+
+============================================================
+11. FIX THE JANATA DARBAR SCHEDULE
+============================================================
+
+Repair the existing:
+
+/api/schedule
+
+The schedule must retrieve genuine database records.
+
+The administrative dashboard must allow an authorized
+administrator to:
+
+- Create a Janata Darbar.
+- Save a draft.
+- Publish a session.
+- Select a date.
+- Set a starting time.
+- Set an ending time.
+- Enter a venue.
+- Enter a complete address.
+- Add an optional Google Maps link.
+- Set appointment capacity.
+- Set registration opening date and time.
+- Set registration closing date and time.
+- Open registration.
+- Close registration.
+- Edit a session.
+- Postpone a session.
+- Cancel a session.
+- Mark a session completed.
+
+Use Asia/Kolkata timezone for all local scheduling.
+
+Store timestamps consistently.
+
+The public website must automatically display the latest
+published information.
+
+Implement three genuinely different states.
+
+STATE 1 — Registration available
+
+Show:
+
+- Date.
+- Time.
+- Venue.
+- Available slots.
+- Registration button.
+
+STATE 2 — No published upcoming session
+
+Show:
+
+पुढील जनता दरबाराची तारीख लवकरच जाहीर करण्यात येईल.
+
+STATE 3 — Backend connection failed
+
+Show:
+
+वेळापत्रक सध्या उपलब्ध नाही.
+कृपया काही वेळाने पुन्हा प्रयत्न करा.
+
+Provide a working retry action.
+
+Never display the no-upcoming-session message when the
+API has actually failed.
+
+Keep the existing appearance of the schedule section.
+
+============================================================
+12. COMPLETE APPOINTMENT BOOKING REPAIR
+============================================================
+
+Repair the existing appointment modal.
+
+Preserve the existing four-step booking interface:
+
+1. सत्र
+2. माहिती
+3. तपासणी
+4. निश्चित करा
+
+STEP 1 — SESSION SELECTION
+
+Load all available published sessions from the database.
+
+Enable selection of available sessions.
+
+Enable the Next button when a valid session is selected.
+
+Disable unavailable, full, cancelled or expired sessions.
+
+STEP 2 — CITIZEN DETAILS
+
+Preserve all current form fields.
+
+Support required information including:
+
+- Full name.
+- Mobile number.
+- Locality.
+- Ward where applicable.
+- Subject.
+- Description.
+- Complaint category where applicable.
+- Supporting documents.
+- Required consent.
+- Optional notification consent.
+
+STEP 3 — REVIEW
+
+Display all entered details for verification.
+
+Allow editing without losing information.
+
+STEP 4 — CONFIRMATION
+
+Submit the registration to the production backend.
+
+The backend must validate:
+
+- Session existence.
+- Published status.
+- Registration opening time.
+- Registration closing time.
+- Remaining capacity.
+- Duplicate bookings.
+- Citizen input.
+- Required consent.
+- Authentication or ownership requirements.
+
+Use a database transaction to:
+
+1. Confirm availability.
+2. Reserve exactly one place.
+3. Allocate the next token number.
+4. Generate a unique appointment reference.
+5. Create the actual appointment document.
+6. Update remaining capacity.
+7. Record an audit event.
+8. Create a notification event where configured.
+
+Prevent two people from obtaining the final available
+appointment simultaneously.
+
+Prevent duplicate records from double-clicking the
+confirmation button.
+
+Implement idempotency for submission retries.
+
+After the database write succeeds, return:
+
+- Appointment reference.
+- Token number.
+- Session date.
+- Time.
+- Venue.
+- Appointment status.
+- Registration timestamp.
+
+Display the successful appointment confirmation using
+the existing design.
+
+Never display a success confirmation before the database
+transaction commits.
+
+============================================================
+13. DIGITAL APPOINTMENT RECEIPT
+============================================================
+
+After successful appointment registration, generate a
+proper digital appointment receipt.
+
+Include:
+
+- Existing BJP lotus.
+- GBP007 branding.
+- Ganesh Balkrishna Patil.
+- Nagarsevak Janata Darbar.
+- Citizen name.
+- Appointment reference.
+- Token number.
+- Date.
+- Time.
+- Venue.
+- Current status.
+- Instructions.
+- Secure QR verification code.
+
+Provide working actions:
+
+- Download PDF.
+- Save token.
+- Share receipt.
+- View registration.
+- Add to calendar.
+- Cancel eligible appointment.
+- Return to homepage.
+
+Embed Unicode-compatible fonts for Marathi and Hindi.
+
+The QR code must not expose private citizen information.
+
+Do not generate tokens using browser-only counters.
+
+============================================================
+14. COMPLETE COMPLAINT REGISTRATION REPAIR
+============================================================
+
+The current production complaint form returns:
+
+Request failed (404)
+
+Repair the entire submission workflow.
+
+Preserve the existing complaint registration modal
+and all existing form fields.
+
+Existing Marathi heading:
+
+नागरी तक्रार नोंदवा
+
+Preserve:
+
+- पूर्ण नाव
+- मोबाईल क्रमांक
+- तक्रार श्रेणी
+- विषय
+- तपशील
+- परिसर
+- नेमके ठिकाण
+- जवळची खूण
+- पूर्वीचा मनपा संदर्भ क्रमांक
+- GPS स्थान
+- फोटो / PDF पुरावा
+- Required data-processing consent.
+- Optional SMS / WhatsApp updates.
+
+Preserve the existing 15 complaint categories.
+
+The complaint form must operate independently of the
+Janata Darbar appointment schedule.
+
+Citizens must be able to register complaints even when
+there is no upcoming Janata Darbar session.
+
+On submission:
+
+1. Validate required fields.
+2. Validate mobile number format.
+3. Validate consent.
+4. Validate category.
+5. Validate attachment types and sizes.
+6. Validate the submitted location format.
+7. Send the request to the correct production handler.
+8. Store permitted attachments privately.
+9. Create a persistent complaint record.
+10. Generate a unique complaint reference.
+11. Set initial status to Received.
+12. Create the first timeline event.
+13. Record the registration timestamp.
+14. Make the complaint available to authorized admins.
+15. Return a success response containing the actual ID.
+
+Example reference format:
+
+GBP-CMP-2026-000001
+
+This is a display-format example.
+
+Generate real unique identifiers using secure server-side
+logic.
+
+Never rely on predictable reference numbers alone for
+access to personal data.
+
+Use a separate secure lookup mechanism or verified
+ownership where necessary.
+
+Create the success message in Marathi:
+
+आपली तक्रार यशस्वीरीत्या नोंदवण्यात आली आहे.
+
+आपला तक्रार संदर्भ क्रमांक:
+
+[DYNAMIC COMPLAINT ID]
+
+पुढील पाठपुराव्यासाठी हा क्रमांक जतन करून ठेवा.
+
+Provide working buttons:
+
+- Copy complaint reference.
+- Download acknowledgement.
+- Track complaint.
+- Return to homepage.
+
+Keep the confirmation visible until the citizen dismisses it.
+
+Never create a fake complaint ID when the server fails.
+
+Do not describe a constituency office reference as an
+official VVMC registration number.
+
+============================================================
+15. PHOTO AND PDF UPLOAD REPAIR
+============================================================
+
+Preserve the existing attachment functionality.
+
+Current intended limits:
+
+- Maximum five photographs.
+- Maximum one PDF.
+- Maximum 2 MB per attachment.
+
+Implement a Vercel-compatible upload architecture.
+
+Do not send all photographs and PDF files inside one large
+base64 JSON request through a serverless function.
+
+Use secure direct-to-storage uploads where necessary.
+
+Use Firebase Storage, an existing compatible object
+storage service or another properly secured provider.
+
+Implement:
+
+- Authorized upload initiation.
+- Unique object paths.
+- Restricted file access.
+- Upload progress.
+- Image preview.
+- Remove attachment.
+- Retry failed uploads.
+- File signature verification.
+- File size validation.
+- Content type validation.
+- Safe image processing.
+- Removal of unnecessary image metadata.
+- Cleanup of abandoned uploads.
+- Association of uploaded files with the correct complaint.
+
+Never expose all documents through publicly readable
+storage permissions.
+
+Authorized office staff must be able to view attachments.
+
+An unrelated citizen must never access another citizen's
+documents.
+
+============================================================
+16. COMPLETE COMPLAINT TRACKING REPAIR
+============================================================
+
+Repair the existing:
+
+POST /api/track
+
+The live tracking form currently returns:
+
+Request failed (404)
+
+Preserve the existing tracking modal.
+
+Existing Marathi title:
+
+अर्जाची स्थिती व माझ्या नोंदी
+
+Preserve the existing fields:
+
+- संदर्भ क्रमांक
+- नोंदणीकृत मोबाईल क्र.
+- स्थिती तपासा
+
+The tracking system must support both:
+
+- Appointment references.
+- Complaint references.
+
+When the citizen enters a valid reference and matching
+registered mobile number, securely determine ownership
+and retrieve the actual record.
+
+Where necessary, use mobile OTP verification before
+revealing private information.
+
+Display:
+
+- Application type.
+- Reference number.
+- Registration date.
+- Current status.
+- Subject.
+- Category.
+- Last update.
+- Citizen-visible office remarks.
+- Status history.
+- Follow-up instructions.
+- Resolution information.
+- Appointment token where applicable.
+
+Complaint status timeline:
+
+1. Received.
+2. Under review.
+3. Assigned to department.
+4. Forwarded to authority.
+5. Work in progress.
+6. Additional information required.
+7. Resolved.
+8. Closed.
+9. Reopened.
+
+Display only events that have actually occurred.
+
+Every authorized admin status update must become visible
+in citizen tracking after refresh or synchronization.
+
+If the reference or mobile number does not match,
+display a clear translated message.
+
+Marathi:
+
+संदर्भ क्रमांक किंवा मोबाईल क्रमांक तपासा.
+दिलेल्या माहितीनुसार नोंद आढळली नाही.
+
+Do not reveal whether a particular mobile number or
+reference exists independently.
+
+If the backend is unavailable, display an accurate
+service-unavailable message.
+
+Do not display raw technical errors such as:
+
+Request failed (404)
+Unexpected token <
+Failed to fetch
+Cannot POST /api/track
+
+Log technical errors securely for administrators.
+
+============================================================
+17. FIX THE ADMINISTRATIVE DASHBOARD
+============================================================
+
+Inspect and repair every existing administrative feature.
+
+Preserve the current dashboard design.
+
+Ensure the administrative login genuinely authenticates
+the administrator.
+
+Use secure authentication and server-enforced authorization.
+
+Never use a hardcoded production admin password.
+
+Ensure refreshing the admin page works correctly.
+
+Provide a secure first-admin setup procedure.
+
+The administrative dashboard must retrieve genuine records
+from the same database used by the public website.
+
+Dashboard statistics:
+
+- Total appointments.
+- Today's appointments.
+- Upcoming sessions.
+- Total available capacity.
+- Registered citizens.
+- Total complaints.
+- New complaints.
+- Pending complaints.
+- Complaints in progress.
+- Resolved complaints.
+- Overdue complaints.
+- Reopened complaints.
+
+Do not display fabricated statistics.
+
+ADMIN APPOINTMENT MANAGEMENT
+
+Support:
+
+- View all bookings.
+- Search by name.
+- Search by mobile number.
+- Search by appointment reference.
+- Search by token.
+- Filter by date.
+- Filter by session.
+- View complete details.
+- Approve where applicable.
+- Mark attendance.
+- Mark absent.
+- Cancel appointment.
+- Reschedule appointment.
+- Download registration lists.
+- Export PDF.
+- Export Excel or CSV.
+- Register authorized walk-in visitors.
+
+ADMIN COMPLAINT MANAGEMENT
+
+Support:
+
+- View newly registered complaints.
+- View citizen-submitted details.
+- View attachments.
+- View location.
+- Filter by category.
+- Filter by status.
+- Filter by locality.
+- Assign a department.
+- Assign a staff member.
+- Set priority according to service urgency.
+- Add internal notes.
+- Add citizen-visible comments.
+- Update status.
+- Set follow-up dates.
+- Upload resolution evidence.
+- Record external municipal references.
+- Resolve complaints.
+- Close complaints.
+- Reopen complaints.
+- Export authorized reports.
+
+Every update must persist in the database.
+
+Every administrative status change must create a timestamped
+history record.
+
+Internal administrative notes must never appear in the
+public citizen tracking system.
+
+============================================================
+18. LIVE TOKEN MANAGEMENT
+============================================================
+
+Repair the existing:
+
+थेट टोकन स्क्रीन
+
+The live token screen must display real queue information.
+
+Authorized admin controls:
+
+- Start session.
+- Check in citizen.
+- Call next token.
+- Recall token.
+- Mark citizen absent.
+- Mark meeting in progress.
+- Mark meeting completed.
+- Pause queue.
+- Resume queue.
+- End session.
+
+Public token display:
+
+- Current token.
+- Next token.
+- Session name.
+- Current venue.
+- General instructions.
+
+Synchronize updates through appropriate secure realtime
+listeners or efficient polling.
+
+Prevent one administrator from accidentally skipping or
+duplicating a token during simultaneous updates.
+
+Never publicly display personal mobile numbers, complaint
+descriptions or sensitive citizen details.
+
+============================================================
+19. NOTIFICATION SYSTEM
+============================================================
+
+Repair all existing notification functionality.
+
+Support the following events:
+
+- Appointment registration.
+- Appointment cancellation.
+- Appointment rescheduling.
+- Complaint registration.
+- Complaint status update.
+- Additional information requested.
+- Complaint resolution.
+- Appointment reminders.
+
+Use persistent notification records.
+
+Implement authorized provider integrations where configured.
+
+Support:
+
+- In-app notifications.
+- Email.
+- SMS.
+- WhatsApp Business API.
+- PWA push notifications where supported.
+
+Do not assume external providers are already configured.
+
+If provider credentials are unavailable:
+
+- Continue storing complaints.
+- Continue generating complaint IDs.
+- Continue appointment booking.
+- Continue generating receipts.
+- Continue enabling tracking.
+- Show notification provider status as unconfigured
+  to authorized administrators.
+
+Do not fail the entire registration because an optional
+notification provider is unavailable.
+
+Use a persistent queue and an appropriate supported
+background execution mechanism.
+
+Do not depend on a permanent setInterval process running
+inside a Vercel Function.
+
+Do not promise automatic WhatsApp delivery without a
+configured and authorized provider.
+
+============================================================
+20. PWA AND SERVICE WORKER REPAIR
+============================================================
+
+Inspect the existing service worker carefully.
+
+Ensure the service worker does not interfere with
+server-side APIs.
+
+API requests must use the network.
+
+Do not serve cached HTML for API requests.
+
+Exclude the following from public static caching:
+
+/api/*
+/admin/*
+Authentication responses
+Citizen records
+Complaint responses
+Appointment responses
+Private documents
+Administrative reports
+
+Preserve static asset caching for:
+
+- Website photographs.
+- Logos.
+- Public fonts.
+- Static CSS.
+- Static JavaScript.
+- Public application shell where appropriate.
+
+Update the service worker version.
+
+Remove obsolete application caches safely.
+
+Ensure users who installed an earlier PWA version receive
+the corrected JavaScript and routing configuration.
+
+Prevent stale frontend code from repeatedly calling
+outdated endpoints.
+
+When offline:
+
+- Display an appropriate offline message.
+- Preserve safe in-progress form state in memory.
+- Do not create false successful registrations.
+- Allow the citizen to retry after reconnecting.
+
+Do not change the existing PWA appearance or application icon.
+
+============================================================
+21. SECURITY AND DATA PROTECTION
+============================================================
+
+Implement appropriate production security.
+
+- Validate all incoming request bodies.
+- Validate authentication and authorization.
+- Use secure server-side permission checks.
+- Protect citizen ownership.
+- Protect administrative sessions.
+- Implement rate limiting.
+- Implement anti-spam protection.
+- Prevent duplicate submissions.
+- Prevent unauthorized database access.
+- Prevent unauthorized file access.
+- Protect cookie-authenticated requests against CSRF.
+- Sanitize user-generated content.
+- Use parameterized database queries.
+- Prevent sensitive information appearing in logs.
+- Use secure response headers.
+- Configure private API responses with no-store caching.
+- Implement audit logs.
+- Provide backup and recovery instructions.
+- Implement appropriate data retention controls.
+
+Never make the entire Firestore database publicly readable
+or writable to fix permission errors.
+
+Never use insecure production rules such as:
+
+allow read, write: if true;
+
+Do not expose administrative database credentials in the
+browser.
+
+Keep citizen complaints and appointment information separate
+from voluntary political membership or marketing activity.
+
+============================================================
+22. MULTILINGUAL FUNCTIONALITY
+============================================================
+
+Preserve all three existing languages:
+
+- Marathi.
+- Hindi.
+- English.
+
+Default language: Marathi.
+
+Translate all new operational messages.
+
+Ensure working translations for:
+
+- Booking availability.
+- Registration successful.
+- Complaint submitted.
+- Application tracking.
+- Invalid mobile number.
+- Invalid reference number.
+- Duplicate registration.
+- Registration full.
+- Registration closed.
+- Server unavailable.
+- Upload unsuccessful.
+- Appointment cancelled.
+- Complaint resolved.
+- Retry.
+- Download acknowledgement.
+
+Do not introduce browser-based automatic translation.
+
+Preserve partially entered form information when changing
+languages.
+
+Display Marathi and Hindi correctly in downloadable PDFs.
+
+============================================================
+23. COMPLETE ERROR HANDLING
+============================================================
+
+Replace the current generic error handling with accurate,
+structured and useful error handling.
+
+Distinguish between:
+
+- API route missing.
+- Database unavailable.
+- Missing configuration.
+- Session unavailable.
+- Session expired.
+- No upcoming sessions.
+- Duplicate registration.
+- No matching complaint.
+- Invalid mobile number.
+- Invalid attachment.
+- Authentication expired.
+- Permission denied.
+- Network disconnected.
+- Server timeout.
+
+Never conceal backend problems by displaying empty data.
+
+Never change a failed request into a fake HTTP 200 success.
+
+Implement visible loading indicators during submission.
+
+Prevent double-clicking the Submit button.
+
+Restore button functionality after failed submissions.
+
+Keep all entered information available when a recoverable
+error occurs.
+
+Allow safe retry.
+
+Provide a unique diagnostic request ID for unexpected
+server errors without revealing sensitive data.
+
+============================================================
+24. ADMINISTRATIVE SYSTEM HEALTH
+============================================================
+
+Add a small protected system health page inside the
+existing administrative dashboard.
+
+Display actual operational status for:
+
+- API server.
+- Database connectivity.
+- Appointment service.
+- Complaint service.
+- Tracking service.
+- Authentication.
+- File storage.
+- Notification provider.
+- Last successful database operation.
+- Current deployed application version.
+
+Use accurate statuses:
+
+- Operational.
+- Configuration required.
+- Unavailable.
+- Degraded.
+
+Do not display private keys, environment variable values,
+database connection strings or sensitive system details.
+
+The public /api/health endpoint should expose only minimal
+safe operational information.
+
+============================================================
+25. MANDATORY END-TO-END TESTING
+============================================================
+
+You must test the complete system.
+
+Do not mark the task complete merely because the frontend
+successfully compiles.
+
+Create automated integration tests and browser tests using
+the appropriate existing testing framework or Playwright.
+
+Use a separate test environment and clearly labelled test
+records.
+
+Do not pollute real production citizen records.
+
+TEST 01 — API HEALTH
+
+GET /api/health
+
+Expected:
+HTTP 200 and valid JSON when operational.
+
+TEST 02 — PUBLIC SETTINGS
+
+GET /api/public/settings
+
+Expected:
+HTTP 200 with valid public settings.
+
+TEST 03 — SCHEDULE
+
+GET /api/schedule
+
+Expected:
+HTTP 200 with an actual session list or genuine empty list.
+
+TEST 04 — CREATE SESSION
+
+Log in as an authorized administrator.
+
+Create a future test session with capacity 10.
+
+Publish the session.
+
+Verify that it appears on the public website.
+
+TEST 05 — BOOK APPOINTMENT
+
+Complete all four appointment booking steps.
+
+Verify:
+
+- Successful database write.
+- Unique appointment reference.
+- Real token number.
+- Remaining capacity becomes nine.
+- Appointment appears in the admin dashboard.
+- PDF receipt downloads correctly.
+
+TEST 06 — DUPLICATE APPOINTMENT
+
+Attempt to register the same verified citizen again
+for the same session.
+
+Verify that duplicate registration is prevented.
+
+TEST 07 — CAPACITY
+
+Test concurrent requests for the final remaining seat.
+
+Only one registration must succeed.
+
+TEST 08 — APPOINTMENT CANCELLATION
+
+Cancel a test appointment.
+
+Verify that capacity is released exactly once.
+
+TEST 09 — COMPLAINT REGISTRATION
+
+Enter a clearly labelled test complaint.
+
+Example test name:
+TEST REGISTRATION — PLEASE DELETE
+
+Category:
+Other
+
+Subject:
+Website functionality test
+
+Description:
+Authorized system test.
+No real citizen issue.
+No office action required.
+
+Disable external notifications for test records.
+
+Submit the complaint.
+
+Verify HTTP 201 or the documented successful creation
+response.
+
+Verify that a genuine complaint ID is generated.
+
+Verify that the corresponding database record exists.
+
+TEST 10 — COMPLAINT TRACKING
+
+Copy the generated complaint reference.
+
+Open the website in a fresh browser context.
+
+Enter the actual complaint reference and matching
+test mobile number.
+
+Complete any required ownership verification.
+
+Verify that the correct complaint appears.
+
+TEST 11 — INCORRECT MOBILE NUMBER
+
+Enter a valid complaint reference with a mismatched
+mobile number.
+
+Verify that private information is not returned.
+
+TEST 12 — ADMIN STATUS UPDATE
+
+Open the complaint from the admin dashboard.
+
+Change its status to Under Review.
+
+Add a citizen-visible test remark.
+
+Save the update.
+
+Open the public tracking screen.
+
+Verify the updated status and public remark appear.
+
+TEST 13 — PRIVATE NOTES
+
+Add a private administrative note.
+
+Verify that it does not appear in public tracking.
+
+TEST 14 — RESOLUTION
+
+Mark the complaint resolved.
+
+Verify that the updated status appears on the citizen side.
+
+TEST 15 — DOCUMENT UPLOAD
+
+Submit an authorized test image and PDF.
+
+Verify successful secure upload and authorized retrieval.
+
+TEST 16 — PERSISTENCE
+
+Refresh the website.
+
+Restart the development backend.
+
+Test the production-compatible build.
+
+Verify that the records remain available.
+
+TEST 17 — DIRECT ROUTES
+
+Open and refresh all supported internal routes.
+
+Verify that no valid route returns unexpected 404 errors.
+
+TEST 18 — SERVICE WORKER
+
+Verify the corrected APIs work:
+
+- In an ordinary browser.
+- In a fresh browser session.
+- With the previous PWA cache upgraded.
+- In installed standalone mode where available.
+
+TEST 19 — UNAUTHORIZED ACCESS
+
+Verify that unauthenticated users cannot retrieve
+administrative data.
+
+Verify that citizens cannot access unrelated citizen records.
+
+TEST 20 — UI REGRESSION
+
+Compare the corrected website with the original website.
+
+Test the following screen sizes:
+
+320 × 568
+360 × 800
+375 × 812
+390 × 844
+393 × 852
+430 × 932
+768 × 1024
+1024 × 768
+1366 × 768
+1440 × 900
+1920 × 1080
+
+Confirm that existing animations, images, navigation,
+text and layout remain visually unchanged.
+
+============================================================
+26. VERCEL PRODUCTION DEPLOYMENT VALIDATION
+============================================================
+
+Perform the appropriate checks for the detected framework.
+
+Run:
+
+- Dependency installation.
+- Type checking.
+- Linting where configured.
+- Unit tests.
+- Integration tests.
+- Frontend production build.
+- Backend compilation.
+- Vercel-compatible build validation.
+- End-to-end browser testing.
+
+Use the correct package manager detected from the project.
+
+Verify:
+
+- Backend functions are included in the deployment.
+- Correct project root directory.
+- Correct framework preset.
+- Correct build command.
+- Correct output directory.
+- Correct Node.js runtime.
+- Production dependencies are available.
+- Database connectivity is configured.
+- Public and private variables are separated.
+- API routes do not fall through to index.html.
+- Required API methods are supported.
+- Production APIs return valid JSON.
+- Production frontend calls the correct backend.
+- No API depends on localhost.
+- No stale service worker interferes with requests.
+
+If access to the existing Vercel project is available and
+authorized, create a Preview deployment before promoting
+the corrected build to Production.
+
+Test the Preview deployment against a separate test database.
+
+Do not change the existing production domain.
+
+Do not delete existing production records.
+
+Do not overwrite unrelated environment variables.
+
+If you cannot access Vercel directly, complete the code
+changes and provide precise deployment instructions.
+
+Do not claim that the live deployment has been repaired
+unless you have actually tested the deployed application.
+
+============================================================
+27. REQUIRED FINAL PROJECT FILES
+============================================================
+
+Ensure the final project contains all necessary files.
+
+Include:
+
+- Corrected frontend API integration.
+- Corrected backend source code.
+- Functional Vercel API entry points.
+- Correct vercel.json where required.
+- Correct package.json.
+- Database initialization.
+- Database schema and required indexes.
+- Authentication implementation.
+- Storage integration.
+- Production security rules.
+- Corrected service worker.
+- Complete .env.example.
+- VERCEL_SETUP.md.
+- DATABASE_SETUP.md.
+- ADMIN_SETUP.md.
+- API_DOCUMENTATION.md.
+- TESTING.md.
+- Automated integration tests.
+- Production deployment checklist.
+- Rollback instructions.
+
+Do not include real secrets in downloadable project files.
+
+============================================================
+28. REQUIRED FINAL RESPONSE
+============================================================
+
+After completing the implementation, provide a clear report
+containing:
+
+1. Exact root cause of each original 404 error.
+2. Files modified.
+3. Files created.
+4. Backend architecture selected.
+5. Database provider selected.
+6. List of all corrected API endpoints.
+7. Required Vercel environment variables.
+8. Exact instructions to configure the database.
+9. Exact instructions to create the first administrator.
+10. Exact Vercel deployment settings.
+11. How to publish a Janata Darbar session.
+12. How to access appointment registrations.
+13. How to access complaints.
+14. How to update complaint status.
+15. How to test citizen tracking.
+16. Actual test results.
+17. Remaining configuration dependencies.
+18. Any features that could not be tested.
+
+Include a verification table using these statuses:
+
+- IMPLEMENTED AND TESTED
+- IMPLEMENTED BUT REQUIRES CONFIGURATION
+- DEPLOYMENT REQUIRED
+- TEST FAILED
+- NOT VERIFIED
+
+Do not mark any feature as working unless it was tested.
+
+============================================================
+29. FINAL NON-NEGOTIABLE REQUIREMENTS
+============================================================
+
+The following outcomes are mandatory:
+
+- No unexpected 404 errors on required API routes.
+- No missing backend handlers.
+- No local-only backend dependencies.
+- No temporary database for production records.
+- No fake complaint references.
+- No fake appointment confirmations.
+- No fake booking availability.
+- No fake administrative statistics.
+- No broken tracking functionality.
+- No hardcoded administrator passwords.
+- No exposed database credentials.
+- No public access to private citizen information.
+- No loss of existing data.
+- No changes to the existing approved public website UI.
+- No changes to the existing homepage.
+- No changes to the existing motion graphics.
+- No changes to the original Ganesh Patil photographs.
+- No changes to the existing PWA appearance.
+
+The objective is a fully functioning, production-ready
+Janata Darbar appointment booking, citizen complaint
+registration and complaint tracking platform deployed
+on Vercel.
+
+The existing visual design must remain intact.
+
+Begin by inspecting the complete existing codebase.
+
+Diagnose the actual production architecture.
+
+Implement the required fixes immediately.
+
+Continue until all independently achievable work is
+completed and tested.
+
+Do not stop after writing a plan.
+
+Do not give me a redesigned website.
+
+GIVE ME MY EXISTING WEBSITE WITH A PROPERLY FUNCTIONING
+PRODUCTION BACKEND.

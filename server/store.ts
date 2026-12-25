@@ -21,9 +21,38 @@ export const OFFICE_COORDS = { lat: 19.4167048, lng: 72.8460512 } as const;
 export const DEFAULT_INSTAGRAM_URL =
   'https://www.instagram.com/gbp007_ganeshbalkrishnapatil/';
 
-const DATA_DIR = path.resolve(process.cwd(), process.env.DATA_DIR || 'data');
+const IS_SERVERLESS = Boolean(
+  process.env.VERCEL === '1' ||
+  process.env.AWS_LAMBDA_FUNCTION_NAME ||
+  process.env.NETLIFY === 'true',
+);
+const DATA_DIR = path.resolve(
+  process.env.DATA_DIR
+    ? process.env.DATA_DIR
+    : IS_SERVERLESS
+      ? '/tmp/gbp007-data'
+      : path.join(process.cwd(), 'data'),
+);
 const DB_FILE = path.join(DATA_DIR, 'office-store.json');
 export const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
+
+let lastDbOperationAt = '';
+
+export function getStorageInfo() {
+  const firebaseConfigured = Boolean(
+    process.env.FIREBASE_PROJECT_ID &&
+    process.env.FIREBASE_CLIENT_EMAIL &&
+    process.env.FIREBASE_PRIVATE_KEY,
+  );
+  return {
+    storageMode: IS_SERVERLESS ? ('ephemeral-tmp' as const) : ('local-disk' as const),
+    isServerless: IS_SERVERLESS,
+    persistentConfigured: !IS_SERVERLESS || firebaseConfigured,
+    firebaseEnvConfigured: firebaseConfigured,
+    dataDir: DATA_DIR,
+    lastDbOperationAt: lastDbOperationAt || null,
+  };
+}
 
 function ensureDirs(): void {
   fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
@@ -112,6 +141,7 @@ function persistDb(db: OfficeDatabase): void {
     mode: 0o600,
   });
   fs.renameSync(tmpFile, DB_FILE);
+  lastDbOperationAt = nowIso();
 }
 
 /** Read-only snapshot access (never mutates persisted state). */
@@ -324,6 +354,15 @@ export function csvCell(value: unknown): string {
 }
 
 export function sanitizeAdminUser(u: AdminUserRecord) {
-  const { passwordHash: _omitted, ...safe } = u;
-  return safe;
+  const {
+    passwordHash: _omitted,
+    totpSecret: _secret,
+    totpLastStep: _step,
+    recoveryCodeHashes: _recovery,
+    ...safe
+  } = u;
+  return {
+    ...safe,
+    totpEnabled: Boolean(u.totpEnabled && u.totpSecret),
+  };
 }

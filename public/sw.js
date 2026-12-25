@@ -2,7 +2,7 @@
 // Serves fresh public shell & approved static assets only.
 // Strictly never caches /api, /admin, /verify, /darbar/display, auth, tokens, or citizen files.
 
-const CACHE_KEY = 'gbp-public-v6';
+const CACHE_KEY = 'gbp-public-v7';
 const PRECACHE_URLS = [
   './',
   './index.html',

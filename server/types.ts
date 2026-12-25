@@ -64,6 +64,10 @@ export interface AdminUserRecord {
   role: AdminRole;
   passwordHash: string;
   active: boolean;
+  totpSecret?: string;
+  totpEnabled?: boolean;
+  totpLastStep?: number;
+  recoveryCodeHashes?: string[];
   createdAt: string;
   updatedAt: string;
 }

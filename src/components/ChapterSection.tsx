@@ -23,6 +23,7 @@ interface ChapterSectionProps {
   lang: LangIndex;
   seen: boolean;
   sessions: DarbarSessionPublic[];
+  scheduleError?: boolean;
   registrationEnabled: boolean;
   settings: PublicSettings | null;
   registerSectionRef: (id: string, el: HTMLElement | null) => void;
@@ -30,6 +31,7 @@ interface ChapterSectionProps {
   onNavigate: (hash: string) => void;
   onOpenOfficeModal: (mode: 'book' | 'complaint' | 'track' | 'privacy') => void;
   onOpenRoute: (route: string) => void;
+  onRetrySchedule?: () => void;
 }
 
 export const ChapterSection: React.FC<ChapterSectionProps> = ({
@@ -37,6 +39,7 @@ export const ChapterSection: React.FC<ChapterSectionProps> = ({
   lang,
   seen,
   sessions,
+  scheduleError = false,
   registrationEnabled,
   settings,
   registerSectionRef,
@@ -44,6 +47,7 @@ export const ChapterSection: React.FC<ChapterSectionProps> = ({
   onNavigate,
   onOpenOfficeModal,
   onOpenRoute,
+  onRetrySchedule,
 }) => {
   // First accordion open by default; only one expanded per group
   const [openAccordion, setOpenAccordion] = useState<number>(0);
@@ -59,6 +63,31 @@ export const ChapterSection: React.FC<ChapterSectionProps> = ({
 
   const renderDarbarLiveCard = () => {
     if (chapter.index !== 1) return null;
+    if (scheduleError && sessions.length === 0) {
+      return (
+        <div className="darbar-live-box empty">
+          <div className="darbar-live-tag">
+            {translate('वेळापत्रक स्थिती|समयसारणी स्थिति|Schedule Status', lang)}
+          </div>
+          <p>
+            {translate(
+              'वेळापत्रक सध्या उपलब्ध नाही. कृपया काही वेळाने पुन्हा प्रयत्न करा.|समयसारणी अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद पुनः प्रयास करें।|The schedule is temporarily unavailable. Please try again shortly.',
+              lang,
+            )}
+          </p>
+          {onRetrySchedule && (
+            <button
+              type="button"
+              className="office-outline-btn"
+              onClick={onRetrySchedule}
+              style={{ marginTop: 10 }}
+            >
+              {translate('पुन्हा प्रयत्न करा|पुनः प्रयास करें|Retry', lang)}
+            </button>
+          )}
+        </div>
+      );
+    }
     if (!nextSession) {
       return (
         <div className="darbar-live-box empty">

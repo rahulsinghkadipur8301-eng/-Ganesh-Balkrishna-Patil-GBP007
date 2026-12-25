@@ -54,6 +54,7 @@ export default function App() {
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
   const [sessions, setSessions] = useState<DarbarSessionPublic[]>([]);
+  const [scheduleError, setScheduleError] = useState<boolean>(false);
   const [registrationEnabled, setRegistrationEnabled] = useState<boolean>(true);
   const [otpConfigured, setOtpConfigured] = useState<boolean>(false);
   const [settings, setSettings] = useState<PublicSettings | null>(null);
@@ -103,11 +104,12 @@ export default function App() {
         apiFetch<PublicSettings>('/api/public/settings'),
       ]);
       setSessions(sched.sessions || []);
+      setScheduleError(false);
       setRegistrationEnabled(sched.registrationEnabled !== false);
       setOtpConfigured(Boolean(sched.otpConfigured));
       setSettings(pubSettings);
     } catch {
-      // Keep last known honest empty/live state if offline
+      setScheduleError(true);
     }
   }, []);
 
@@ -409,6 +411,7 @@ export default function App() {
             lang={lang}
             seen={Boolean(seenSections[chapter.id])}
             sessions={sessions}
+            scheduleError={scheduleError}
             registrationEnabled={registrationEnabled}
             settings={settings}
             registerSectionRef={registerSectionRef}
@@ -416,6 +419,7 @@ export default function App() {
             onNavigate={handleNavigate}
             onOpenOfficeModal={(m) => setOfficeModal(m)}
             onOpenRoute={navigateRoute}
+            onRetrySchedule={fetchPublicData}
           />
         ))}
       </main>

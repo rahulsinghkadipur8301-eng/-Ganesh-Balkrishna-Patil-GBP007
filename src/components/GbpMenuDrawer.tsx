@@ -184,6 +184,17 @@ export const GbpMenuDrawer: React.FC<GbpMenuDrawerProps> = ({
                 <span>{translate('थेट टोकन स्क्रीन|लाइव टोकन डिस्प्ले|Live Token Display', lang)}</span>
                 <span aria-hidden="true">↗</span>
               </button>
+              <button
+                type="button"
+                className="gbp-drawer-action admin-entry"
+                onClick={() => {
+                  onClose();
+                  onOpenRoute('/admin');
+                }}
+              >
+                <span>{translate('प्रशासन प्रवेश|प्रशासन प्रवेश|Admin Entry', lang)}</span>
+                <span aria-hidden="true">→</span>
+              </button>
             </div>
           </div>
         </div>

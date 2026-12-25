@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import QRCode from 'qrcode';
 import { COMPLAINT_CATEGORIES } from '../data/gbpContent';
 import { gbpAssetUrl } from '../utils/gbpHelpers';
 import { apiFetch, apiUrl, formatIstShort, type DarbarSessionPublic, type PublicSettings } from '../utils/officeApi';
@@ -14,6 +15,8 @@ type AdminTab =
   | 'reports'
   | 'team'
   | 'settings'
+  | 'security'
+  | 'health'
   | 'audit-logs';
 
 interface AdminUser {
@@ -22,6 +25,7 @@ interface AdminUser {
   name: string;
   role: AdminRole;
   active: boolean;
+  totpEnabled?: boolean;
   createdAt: string;
 }
 
@@ -152,6 +156,8 @@ const NAV_ITEMS: { id: AdminTab; label: string; minRole?: AdminRole }[] = [
   { id: 'reports', label: 'Reports & Export', minRole: 'office_admin' },
   { id: 'team', label: 'Team & Roles', minRole: 'super_admin' },
   { id: 'settings', label: 'Settings', minRole: 'super_admin' },
+  { id: 'security', label: 'Google Authenticator' },
+  { id: 'health', label: 'System Health' },
   { id: 'audit-logs', label: 'Audit Logs' },
 ];
 
@@ -191,6 +197,9 @@ export const AdminDashboard: React.FC<{ onGoHome: () => void; initialSubPath?: s
   const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [mfaPendingToken, setMfaPendingToken] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaEmail, setMfaEmail] = useState('');
 
   const lotusSrc = gbpAssetUrl('lotus.svg', import.meta.env.BASE_URL);
 
@@ -228,7 +237,11 @@ export const AdminDashboard: React.FC<{ onGoHome: () => void; initialSubPath?: s
     setError('');
     setLoading(true);
     try {
-      const res = await apiFetch<{ token: string; user: AdminUser }>('/api/admin/bootstrap', {
+      const res = await apiFetch<{
+        token: string;
+        user: AdminUser;
+        totpSetupRecommended?: boolean;
+      }>('/api/admin/bootstrap', {
         method: 'POST',
         body: JSON.stringify({
           name: authName.trim(),
@@ -240,6 +253,10 @@ export const AdminDashboard: React.FC<{ onGoHome: () => void; initialSubPath?: s
       setUser(res.user);
       setAuthPassword('');
       setAuthState({ setupRequired: false, envPasswordConfigured: false });
+      if (res.totpSetupRecommended) {
+        setActiveTab('security');
+        setNotice('Account created. Scan the QR code below with Google Authenticator to secure your login.');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Setup failed');
     } finally {
@@ -252,15 +269,53 @@ export const AdminDashboard: React.FC<{ onGoHome: () => void; initialSubPath?: s
     setError('');
     setLoading(true);
     try {
-      const res = await apiFetch<{ token: string; user: AdminUser }>('/api/admin/login', {
+      const res = await apiFetch<{
+        token?: string;
+        user?: AdminUser;
+        mfaRequired?: boolean;
+        pendingToken?: string;
+        email?: string;
+      }>('/api/admin/login', {
         method: 'POST',
         body: JSON.stringify({ email: authEmail.trim(), password: authPassword }),
       });
-      setToken(res.token);
-      setUser(res.user);
-      setAuthPassword('');
+      if (res.mfaRequired && res.pendingToken) {
+        setMfaPendingToken(res.pendingToken);
+        setMfaEmail(res.email || authEmail.trim());
+        setMfaCode('');
+        setAuthPassword('');
+        return;
+      }
+      if (res.token && res.user) {
+        setToken(res.token);
+        setUser(res.user);
+        setAuthPassword('');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyTotp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await apiFetch<{ token: string; user: AdminUser }>('/api/admin/login/verify-totp', {
+        method: 'POST',
+        body: JSON.stringify({
+          pendingToken: mfaPendingToken,
+          code: mfaCode.trim(),
+        }),
+      });
+      setToken(res.token);
+      setUser(res.user);
+      setMfaPendingToken('');
+      setMfaCode('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Invalid Authenticator code');
     } finally {
       setLoading(false);
     }
@@ -273,6 +328,8 @@ export const AdminDashboard: React.FC<{ onGoHome: () => void; initialSubPath?: s
     setToken('');
     setUser(null);
     setOverview(null);
+    setMfaPendingToken('');
+    setMfaCode('');
     setNotice('');
   };
 
@@ -331,7 +388,42 @@ export const AdminDashboard: React.FC<{ onGoHome: () => void; initialSubPath?: s
             <span>GBP<i>007</i> Office Console</span>
           </div>
 
-          {authState === null ? (
+          {mfaPendingToken ? (
+            <form className="adm-form" onSubmit={handleVerifyTotp}>
+              <h1>Google Authenticator</h1>
+              <p className="adm-muted">
+                Enter the 6-digit verification code from Google Authenticator for{' '}
+                <strong>{mfaEmail}</strong> (or an 8-character recovery code).
+              </p>
+              {error && <div className="adm-alert error">{error}</div>}
+              <label>
+                6-Digit Code or Recovery Code
+                <input
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value)}
+                  placeholder="123456"
+                  required
+                  autoComplete="one-time-code"
+                  inputMode="text"
+                  autoFocus
+                />
+              </label>
+              <button type="submit" className="adm-btn primary" disabled={loading}>
+                {loading ? 'Verifying...' : 'Verify & Sign In'}
+              </button>
+              <button
+                type="button"
+                className="adm-btn ghost"
+                onClick={() => {
+                  setMfaPendingToken('');
+                  setMfaCode('');
+                  setError('');
+                }}
+              >
+                ← Back to Password
+              </button>
+            </form>
+          ) : authState === null ? (
             <p className="adm-muted">Checking admin access status...</p>
           ) : authState.setupRequired ? (
             <form className="adm-form" onSubmit={handleBootstrap}>
@@ -373,7 +465,7 @@ export const AdminDashboard: React.FC<{ onGoHome: () => void; initialSubPath?: s
               <p className="adm-muted">
                 {authState.envPasswordConfigured
                   ? 'Sign in with your administrator email (optional for env-managed super admin) and password.'
-                  : 'Sign in using your registered office staff email and password.'}
+                  : 'Sign in using your registered office staff email and password. If Google Authenticator is enabled, you will be prompted for your 6-digit code next.'}
               </p>
               {error && <div className="adm-alert error">{error}</div>}
               <label>
@@ -478,6 +570,14 @@ export const AdminDashboard: React.FC<{ onGoHome: () => void; initialSubPath?: s
         <div className="adm-content">
           {error && <div className="adm-alert error">{error}</div>}
           {notice && <div className="adm-alert info">{notice}</div>}
+          {!user.totpEnabled && activeTab !== 'security' && (
+            <div className="adm-alert info" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <span>Protect this admin account by enabling Google Authenticator two-factor authentication.</span>
+              <button type="button" className="adm-btn primary small" onClick={() => setActiveTab('security')}>
+                Set Up Google Authenticator
+              </button>
+            </div>
+          )}
 
           {!overview ? (
             <p className="adm-muted">Loading records...</p>
@@ -551,6 +651,18 @@ export const AdminDashboard: React.FC<{ onGoHome: () => void; initialSubPath?: s
                   onSaved={(msg) => { setNotice(msg); loadOverview(token); }}
                   onError={setError}
                 />
+              )}
+              {activeTab === 'security' && (
+                <SecurityPanel
+                  user={user}
+                  token={token}
+                  onUserUpdated={(next) => setUser(next)}
+                  onSaved={(msg) => { setNotice(msg); loadOverview(token); }}
+                  onError={setError}
+                />
+              )}
+              {activeTab === 'health' && (
+                <HealthPanel token={token} />
               )}
               {activeTab === 'audit-logs' && (
                 <AuditLogsPanel logs={overview.auditLogs} />
@@ -1426,6 +1538,270 @@ const SettingsPanel: React.FC<{
         </label>
         <button type="submit" className="adm-btn primary">Save Settings</button>
       </form>
+    </section>
+  );
+};
+
+/* ---------------- Google Authenticator Security Panel ---------------- */
+
+const SecurityPanel: React.FC<{
+  user: AdminUser;
+  token: string;
+  onUserUpdated: (user: AdminUser) => void;
+  onSaved: (msg: string) => void;
+  onError: (msg: string) => void;
+}> = ({ user, token, onUserUpdated, onSaved, onError }) => {
+  const [setupSecret, setSetupSecret] = useState('');
+  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [verifyCode, setVerifyCode] = useState('');
+  const [disableCode, setDisableCode] = useState('');
+  const [recoveryCodes, setRecoveryCodes] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const isEnvAdmin = user.id === 'env-super-admin';
+
+  const startSetup = async () => {
+    setBusy(true);
+    onError('');
+    try {
+      const res = await apiFetch<{ secret: string; otpauthUri: string }>(
+        '/api/admin/totp/setup',
+        { method: 'POST' },
+        token,
+      );
+      setSetupSecret(res.secret);
+      const dataUrl = await QRCode.toDataURL(res.otpauthUri, { width: 220, margin: 1 });
+      setQrDataUrl(dataUrl);
+      setRecoveryCodes([]);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Unable to start Google Authenticator setup');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirmEnable = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    onError('');
+    try {
+      const res = await apiFetch<{ ok: boolean; user: AdminUser; recoveryCodes: string[] }>(
+        '/api/admin/totp/enable',
+        { method: 'POST', body: JSON.stringify({ code: verifyCode.trim() }) },
+        token,
+      );
+      onUserUpdated(res.user);
+      setRecoveryCodes(res.recoveryCodes || []);
+      setSetupSecret('');
+      setQrDataUrl('');
+      setVerifyCode('');
+      onSaved('Google Authenticator 2FA enabled. Save your recovery codes below.');
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Invalid 6-digit code');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDisable = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    onError('');
+    try {
+      const res = await apiFetch<{ ok: boolean; user: AdminUser }>(
+        '/api/admin/totp/disable',
+        { method: 'POST', body: JSON.stringify({ code: disableCode.trim() }) },
+        token,
+      );
+      onUserUpdated(res.user);
+      setDisableCode('');
+      setRecoveryCodes([]);
+      onSaved('Google Authenticator 2FA disabled.');
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Unable to disable 2FA');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="adm-stack">
+      <section className="adm-card">
+        <h3>Google Authenticator (Two-Factor Login)</h3>
+        <p className="adm-muted">
+          Status: <strong>{user.totpEnabled ? 'Enabled' : 'Not enabled'}</strong>
+        </p>
+
+        {isEnvAdmin ? (
+          <p className="adm-muted">
+            This session uses the environment-managed super admin account. To require Google
+            Authenticator for this account, set <code>ADMIN_TOTP_SECRET</code> in your server
+            environment variables (Base32 key).
+          </p>
+        ) : user.totpEnabled ? (
+          <div className="adm-stack">
+            <p>
+              Every sign-in for <strong>{user.email}</strong> now requires a 6-digit code from the{' '}
+              <strong>Google Authenticator</strong> app (or one of your one-time recovery codes).
+            </p>
+            <form className="adm-form" onSubmit={handleDisable}>
+              <label>
+                Enter current Authenticator or recovery code to disable 2FA
+                <input
+                  value={disableCode}
+                  onChange={(e) => setDisableCode(e.target.value)}
+                  placeholder="123456 or XXXX-XXXX"
+                  required
+                />
+              </label>
+              <button type="submit" className="adm-btn danger" disabled={busy}>
+                {busy ? 'Disabling...' : 'Disable Google Authenticator'}
+              </button>
+            </form>
+          </div>
+        ) : (
+          <div className="adm-stack">
+            {!setupSecret ? (
+              <div>
+                <p className="adm-muted">
+                  Install <strong>Google Authenticator</strong> on your phone, then click the button
+                  below to generate a QR code and link your admin account.
+                </p>
+                <button type="button" className="adm-btn primary" disabled={busy} onClick={startSetup}>
+                  {busy ? 'Generating QR...' : 'Start Google Authenticator Setup'}
+                </button>
+              </div>
+            ) : (
+              <div className="adm-stack">
+                <p>1. Open <strong>Google Authenticator</strong> → tap <strong>+</strong> → <strong>Scan a QR code</strong>:</p>
+                {qrDataUrl && (
+                  <div style={{ background: '#fff', padding: 12, borderRadius: 12, display: 'inline-block', width: 'fit-content', border: '1px solid #d5c6b0' }}>
+                    <img src={qrDataUrl} alt="Google Authenticator QR Code" width={220} height={220} />
+                  </div>
+                )}
+                <p className="adm-muted">
+                  Manual setup key: <code style={{ fontWeight: 700, letterSpacing: '0.06em' }}>{setupSecret}</code>
+                </p>
+                <form className="adm-form" onSubmit={confirmEnable}>
+                  <label>
+                    2. Enter the 6-digit code shown in Google Authenticator
+                    <input
+                      value={verifyCode}
+                      onChange={(e) => setVerifyCode(e.target.value)}
+                      placeholder="123456"
+                      pattern="\d{6}"
+                      maxLength={6}
+                      required
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                    />
+                  </label>
+                  <button type="submit" className="adm-btn primary" disabled={busy}>
+                    {busy ? 'Activating...' : 'Activate Google Authenticator'}
+                  </button>
+                </form>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {recoveryCodes.length > 0 && (
+        <section className="adm-card">
+          <h3>Save Your One-Time Recovery Codes</h3>
+          <p className="adm-muted">
+            Store these safely offline. Each code can be used once if you lose access to your phone.
+            They will not be shown again.
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8, margin: '12px 0' }}>
+            {recoveryCodes.map((c) => (
+              <code key={c} style={{ padding: '8px 10px', background: '#f6eee2', borderRadius: 8, textAlign: 'center', fontWeight: 700 }}>
+                {c}
+              </code>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="adm-btn ghost small"
+            onClick={() => {
+              navigator.clipboard?.writeText(recoveryCodes.join('\n')).catch(() => {});
+              onSaved('Recovery codes copied to clipboard.');
+            }}
+          >
+            Copy All Codes
+          </button>
+        </section>
+      )}
+    </div>
+  );
+};
+
+/* ---------------- System Health Panel ---------------- */
+
+interface HealthPayload {
+  api: string;
+  database: string;
+  storageMode: string;
+  appointmentsService: string;
+  complaintsService: string;
+  trackingService: string;
+  authentication: string;
+  twoFactor: string;
+  fileStorage: string;
+  notificationProvider: string;
+  otpProvider: string;
+  sessionSecretConfigured: boolean;
+  lastDbOperationAt: string | null;
+  counts: { sessions: number; appointments: number; complaints: number; admins: number };
+  version: string;
+}
+
+const HealthPanel: React.FC<{ token: string }> = ({ token }) => {
+  const [health, setHealth] = useState<HealthPayload | null>(null);
+  const [err, setErr] = useState('');
+
+  const load = useCallback(() => {
+    setErr('');
+    apiFetch<HealthPayload>('/api/admin/health', {}, token)
+      .then(setHealth)
+      .catch((e) => setErr(e instanceof Error ? e.message : 'Unable to check system health'));
+  }, [token]);
+
+  useEffect(() => { load(); }, [load]);
+
+  return (
+    <section className="adm-card">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+        <h3 style={{ margin: 0 }}>System Health Diagnostics</h3>
+        <button type="button" className="adm-btn ghost small" onClick={load}>↻ Check Again</button>
+      </div>
+      {err && <div className="adm-alert error">{err}</div>}
+      {!health ? (
+        <p className="adm-muted">Checking backend status...</p>
+      ) : (
+        <div className="adm-table-wrap">
+          <table className="adm-table">
+            <thead><tr><th>Service</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>API Server</td><td>{health.api}</td></tr>
+              <tr><td>Database</td><td>{health.database}</td></tr>
+              <tr><td>Storage Mode</td><td><code>{health.storageMode}</code></td></tr>
+              <tr><td>Appointment Service</td><td>{health.appointmentsService}</td></tr>
+              <tr><td>Complaint Service</td><td>{health.complaintsService}</td></tr>
+              <tr><td>Tracking Service</td><td>{health.trackingService}</td></tr>
+              <tr><td>Authentication</td><td>{health.authentication}</td></tr>
+              <tr><td>Two-Factor Auth</td><td>{health.twoFactor}</td></tr>
+              <tr><td>Session Signing Secret</td><td>{health.sessionSecretConfigured ? 'Configured' : 'Using ephemeral runtime key (set SESSION_SECRET)'}</td></tr>
+              <tr><td>File Storage</td><td>{health.fileStorage}</td></tr>
+              <tr><td>Notification Provider</td><td>{health.notificationProvider}</td></tr>
+              <tr><td>OTP Provider</td><td>{health.otpProvider}</td></tr>
+              <tr><td>Last Database Write</td><td>{health.lastDbOperationAt ? formatIstShort(health.lastDbOperationAt) : 'No writes since boot'}</td></tr>
+              <tr><td>Record Counts</td><td>{health.counts.sessions} sessions · {health.counts.appointments} appointments · {health.counts.complaints} complaints · {health.counts.admins} admins</td></tr>
+              <tr><td>Application Version</td><td>{health.version}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 };

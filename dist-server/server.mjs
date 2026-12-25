@@ -1,9 +1,15 @@
 // server.ts
 import "dotenv/config";
+import express2 from "express";
+import path3 from "node:path";
+import { createServer as createViteServer } from "vite";
+
+// server/app.ts
+import "dotenv/config";
 import express from "express";
 import path2 from "node:path";
 import fs2 from "node:fs";
-import { createServer as createViteServer } from "vite";
+import { createHmac as createHmac2, randomBytes as randomBytes3, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
 
 // server/store.ts
 import {
@@ -16,9 +22,28 @@ import fs from "node:fs";
 import path from "node:path";
 var OFFICE_MAP_URL = "https://maps.app.goo.gl/V5y8kWTCHyaKK3Mb8";
 var DEFAULT_INSTAGRAM_URL = "https://www.instagram.com/gbp007_ganeshbalkrishnapatil/";
-var DATA_DIR = path.resolve(process.cwd(), process.env.DATA_DIR || "data");
+var IS_SERVERLESS = Boolean(
+  process.env.VERCEL === "1" || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.NETLIFY === "true"
+);
+var DATA_DIR = path.resolve(
+  process.env.DATA_DIR ? process.env.DATA_DIR : IS_SERVERLESS ? "/tmp/gbp007-data" : path.join(process.cwd(), "data")
+);
 var DB_FILE = path.join(DATA_DIR, "office-store.json");
 var UPLOADS_DIR = path.join(DATA_DIR, "uploads");
+var lastDbOperationAt = "";
+function getStorageInfo() {
+  const firebaseConfigured = Boolean(
+    process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY
+  );
+  return {
+    storageMode: IS_SERVERLESS ? "ephemeral-tmp" : "local-disk",
+    isServerless: IS_SERVERLESS,
+    persistentConfigured: !IS_SERVERLESS || firebaseConfigured,
+    firebaseEnvConfigured: firebaseConfigured,
+    dataDir: DATA_DIR,
+    lastDbOperationAt: lastDbOperationAt || null
+  };
+}
 function ensureDirs() {
   fs.mkdirSync(DATA_DIR, { recursive: true, mode: 448 });
   fs.mkdirSync(UPLOADS_DIR, { recursive: true, mode: 448 });
@@ -100,6 +125,7 @@ function persistDb(db) {
     mode: 384
   });
   fs.renameSync(tmpFile, DB_FILE);
+  lastDbOperationAt = nowIso();
 }
 function readDb() {
   return loadDb();
@@ -258,84 +284,254 @@ function csvCell(value) {
   return `"${safe.replaceAll('"', '""')}"`;
 }
 function sanitizeAdminUser(u) {
-  const { passwordHash: _omitted, ...safe } = u;
-  return safe;
+  const {
+    passwordHash: _omitted,
+    totpSecret: _secret,
+    totpLastStep: _step,
+    recoveryCodeHashes: _recovery,
+    ...safe
+  } = u;
+  return {
+    ...safe,
+    totpEnabled: Boolean(u.totpEnabled && u.totpSecret)
+  };
 }
 
-// server.ts
-var PORT = Number(process.env.PORT || 3e3);
+// server/totp.ts
+import { createHmac, randomBytes as randomBytes2, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+var BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function base32Encode(buf) {
+  let bits = 0;
+  let value = 0;
+  let output = "";
+  for (const byte of buf) {
+    value = value << 8 | byte;
+    bits += 8;
+    while (bits >= 5) {
+      output += BASE32_ALPHABET[value >>> bits - 5 & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) {
+    output += BASE32_ALPHABET[value << 5 - bits & 31];
+  }
+  return output;
+}
+function base32Decode(input) {
+  const clean = input.toUpperCase().replace(/[^A-Z2-7]/g, "");
+  let bits = 0;
+  let value = 0;
+  const out = [];
+  for (const ch of clean) {
+    const idx = BASE32_ALPHABET.indexOf(ch);
+    if (idx < 0) continue;
+    value = value << 5 | idx;
+    bits += 5;
+    if (bits >= 8) {
+      out.push(value >>> bits - 8 & 255);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(out);
+}
+function generateTotpSecret(bytes = 20) {
+  return base32Encode(randomBytes2(bytes));
+}
+function buildOtpAuthUri(secret, accountLabel, issuer = "GBP007") {
+  const safeIssuer = encodeURIComponent(issuer);
+  const safeLabel = encodeURIComponent(`${issuer}:${accountLabel}`);
+  return `otpauth://totp/${safeLabel}?secret=${encodeURIComponent(secret)}&issuer=${safeIssuer}&algorithm=SHA1&digits=6&period=30`;
+}
+function generateTotpAtStep(secretBase32, step) {
+  const key = base32Decode(secretBase32);
+  if (key.length === 0) {
+    throw new Error("Invalid TOTP secret");
+  }
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(step), 0);
+  const hmac = createHmac("sha1", key).update(counter).digest();
+  const offset = hmac[hmac.length - 1] & 15;
+  const binary = (hmac[offset] & 127) << 24 | (hmac[offset + 1] & 255) << 16 | (hmac[offset + 2] & 255) << 8 | hmac[offset + 3] & 255;
+  return String(binary % 1e6).padStart(6, "0");
+}
+function verifyTotpCode(secretBase32, codeInput, options = {}) {
+  const code = String(codeInput || "").replace(/\s+/g, "");
+  if (!/^\d{6}$/.test(code)) {
+    return { valid: false, matchedStep: null };
+  }
+  const key = base32Decode(secretBase32);
+  if (key.length === 0) {
+    return { valid: false, matchedStep: null };
+  }
+  const nowMs = options.nowMs ?? Date.now();
+  const window = options.window ?? 1;
+  const currentStep = Math.floor(nowMs / 3e4);
+  const codeBuf = Buffer.from(code, "utf8");
+  let matchedStep = null;
+  for (let offset = -window; offset <= window; offset++) {
+    const step = currentStep + offset;
+    if (step < 0) continue;
+    const expected = generateTotpAtStep(secretBase32, step);
+    const expectedBuf = Buffer.from(expected, "utf8");
+    if (timingSafeEqual2(codeBuf, expectedBuf)) {
+      if (options.lastUsedStep !== void 0 && step <= options.lastUsedStep) {
+        return { valid: false, matchedStep: null };
+      }
+      matchedStep = step;
+    }
+  }
+  return { valid: matchedStep !== null, matchedStep };
+}
+function generateRecoveryCodes(count = 8) {
+  const codes = [];
+  for (let i = 0; i < count; i++) {
+    const raw = base32Encode(randomBytes2(5)).slice(0, 8);
+    codes.push(`${raw.slice(0, 4)}-${raw.slice(4, 8)}`);
+  }
+  return codes;
+}
+function normalizeRecoveryCode(input) {
+  return String(input || "").toUpperCase().replace(/[^A-Z2-7]/g, "");
+}
+
+// server/app.ts
 var SESSION_TTL_MS = 60 * 60 * 1e3;
+var PENDING_MFA_TTL_MS = 5 * 60 * 1e3;
+var EPHEMERAL_SECRET = randomBytes3(32).toString("hex");
+function getSessionSecret() {
+  const envSecret = process.env.SESSION_SECRET;
+  if (envSecret && envSecret.length >= 16) return envSecret;
+  return EPHEMERAL_SECRET;
+}
 var activeSessions = /* @__PURE__ */ new Map();
+var revokedTokenHashes = /* @__PURE__ */ new Set();
 var rateBuckets = /* @__PURE__ */ new Map();
-setInterval(() => {
-  const now = Date.now();
-  for (const [k, v] of activeSessions) {
-    if (v.expiresAt < now) activeSessions.delete(k);
-  }
-  for (const [k, v] of rateBuckets) {
-    if (v.resetAt < now) rateBuckets.delete(k);
-  }
-}, 6e4).unref();
-var dispatching = false;
-setInterval(async () => {
-  const notifyUrl = process.env.NOTIFY_URL;
-  const notifyToken = process.env.NOTIFY_TOKEN;
-  if (dispatching || !notifyUrl?.startsWith("https://") || !notifyToken) return;
-  const candidate = readDb().notificationQueue.find(
-    (q) => q.state === "queued" && q.tries < 6 && q.dueAt <= Date.now()
-  );
-  if (!candidate) return;
-  dispatching = true;
+function signToken(payload) {
+  const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = createHmac2("sha256", getSessionSecret()).update(body).digest("base64url");
+  return `${body}.${sig}`;
+}
+function verifySignedToken(token) {
+  if (!token || !token.includes(".")) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [body, sig] = parts;
+  const expected = createHmac2("sha256", getSessionSecret()).update(body).digest("base64url");
+  const sigBuf = Buffer.from(sig, "utf8");
+  const expBuf = Buffer.from(expected, "utf8");
+  if (sigBuf.length !== expBuf.length || !timingSafeEqual3(sigBuf, expBuf)) return null;
   try {
-    const resp = await fetch(notifyUrl, {
-      method: "POST",
-      redirect: "error",
-      signal: AbortSignal.timeout(8e3),
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${notifyToken}`,
-        "Idempotency-Key": candidate.eventId
-      },
-      body: JSON.stringify({
-        id: candidate.id,
-        eventId: candidate.eventId,
-        ref: candidate.ref,
-        status: candidate.status,
-        phone: candidate.phone,
-        lang: candidate.lang,
-        token: candidate.token,
-        at: candidate.sessionAt,
-        venue: candidate.venue,
-        tries: candidate.tries
-      })
-    });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    await withTransaction((db) => {
-      const row = db.notificationQueue.find((q) => q.id === candidate.id);
-      if (row) {
-        row.state = "accepted";
-        row.lastError = "";
-        row.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-      }
-    });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "Dispatch error";
-    await withTransaction((db) => {
-      const row = db.notificationQueue.find((q) => q.id === candidate.id);
-      if (row) {
-        row.tries += 1;
-        row.lastError = msg.slice(0, 200);
-        row.dueAt = Date.now() + 6e4 * 2 ** row.tries;
-        row.state = row.tries >= 6 ? "failed" : "queued";
-        row.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-      }
-    });
-  } finally {
-    dispatching = false;
+    return JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+  } catch {
+    return null;
   }
-}, 5e3).unref();
+}
+function issueAdminToken(session) {
+  const token = signToken({
+    typ: "adm",
+    sub: session.userId,
+    em: session.email,
+    nm: session.name,
+    rl: session.role,
+    exp: session.expiresAt
+  });
+  activeSessions.set(token, session);
+  return token;
+}
+function resolveAdminToken(token) {
+  if (!token || revokedTokenHashes.has(token)) return null;
+  const cached = activeSessions.get(token);
+  if (cached) {
+    if (cached.expiresAt < Date.now()) {
+      activeSessions.delete(token);
+      return null;
+    }
+    return cached;
+  }
+  const signed = verifySignedToken(token);
+  if (!signed || signed.typ !== "adm" || !signed.sub || !signed.rl || !signed.exp) return null;
+  if (signed.exp < Date.now()) return null;
+  return {
+    userId: signed.sub,
+    email: signed.em || "",
+    name: signed.nm || "Admin",
+    role: signed.rl,
+    expiresAt: signed.exp
+  };
+}
+var dispatching = false;
+function startNotificationDispatcher() {
+  setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of activeSessions) {
+      if (v.expiresAt < now) activeSessions.delete(k);
+    }
+    for (const [k, v] of rateBuckets) {
+      if (v.resetAt < now) rateBuckets.delete(k);
+    }
+  }, 6e4).unref();
+  setInterval(async () => {
+    const notifyUrl = process.env.NOTIFY_URL;
+    const notifyToken = process.env.NOTIFY_TOKEN;
+    if (dispatching || !notifyUrl?.startsWith("https://") || !notifyToken) return;
+    const candidate = readDb().notificationQueue.find(
+      (q) => q.state === "queued" && q.tries < 6 && q.dueAt <= Date.now()
+    );
+    if (!candidate) return;
+    dispatching = true;
+    try {
+      const resp = await fetch(notifyUrl, {
+        method: "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(8e3),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${notifyToken}`,
+          "Idempotency-Key": candidate.eventId
+        },
+        body: JSON.stringify({
+          id: candidate.id,
+          eventId: candidate.eventId,
+          ref: candidate.ref,
+          status: candidate.status,
+          phone: candidate.phone,
+          lang: candidate.lang,
+          token: candidate.token,
+          at: candidate.sessionAt,
+          venue: candidate.venue,
+          tries: candidate.tries
+        })
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      await withTransaction((db) => {
+        const row = db.notificationQueue.find((q) => q.id === candidate.id);
+        if (row) {
+          row.state = "accepted";
+          row.lastError = "";
+          row.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+        }
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Dispatch error";
+      await withTransaction((db) => {
+        const row = db.notificationQueue.find((q) => q.id === candidate.id);
+        if (row) {
+          row.tries += 1;
+          row.lastError = msg.slice(0, 200);
+          row.dueAt = Date.now() + 6e4 * 2 ** row.tries;
+          row.state = row.tries >= 6 ? "failed" : "queued";
+          row.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+        }
+      });
+    } finally {
+      dispatching = false;
+    }
+  }, 5e3).unref();
+}
 function getClientIp(req) {
-  if (process.env.TRUST_PROXY === "1") {
+  if (process.env.TRUST_PROXY === "1" || process.env.VERCEL === "1") {
+    const fwd = req.headers["x-forwarded-for"];
+    if (typeof fwd === "string" && fwd) return fwd.split(",")[0].trim();
     const realIp = req.headers["x-real-ip"];
     if (typeof realIp === "string" && realIp) return realIp;
   }
@@ -465,22 +661,23 @@ function requireRole(minRole) {
   return (req, res, next) => {
     const auth = req.headers.authorization;
     const token = auth?.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-    const session = token ? activeSessions.get(token) : void 0;
+    const session = token ? resolveAdminToken(token) : null;
     if (!session || session.expiresAt < Date.now()) {
-      res.status(401).json({ error: "Authentication required" });
+      res.status(401).json({ error: "Authentication required", code: "UNAUTHORIZED" });
       return;
     }
     if (session.userId !== "env-super-admin") {
       const dbUser = readDb().adminUsers.find((u) => u.id === session.userId);
       if (!dbUser || !dbUser.active) {
         activeSessions.delete(token);
-        res.status(401).json({ error: "Session revoked" });
+        revokedTokenHashes.add(token);
+        res.status(401).json({ error: "Session revoked", code: "SESSION_REVOKED" });
         return;
       }
       session.role = dbUser.role;
     }
     if (ROLE_WEIGHT[session.role] < ROLE_WEIGHT[minRole]) {
-      res.status(403).json({ error: "Insufficient permissions" });
+      res.status(403).json({ error: "Insufficient permissions", code: "FORBIDDEN" });
       return;
     }
     req.admin = session;
@@ -488,7 +685,7 @@ function requireRole(minRole) {
     next();
   };
 }
-async function startServer() {
+function createApiApp() {
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({ limit: "16mb" }));
@@ -515,6 +712,16 @@ async function startServer() {
     next();
   });
   const api = express.Router();
+  api.get("/health", (_req, res) => {
+    const storage = getStorageInfo();
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      status: storage.persistentConfigured ? "ok" : "degraded",
+      service: "gbp007-api",
+      storageMode: storage.storageMode,
+      timestamp: (/* @__PURE__ */ new Date()).toISOString()
+    });
+  });
   api.get("/public/settings", (_req, res) => {
     const db = readDb();
     res.setHeader("Cache-Control", "no-store");
@@ -568,6 +775,34 @@ async function startServer() {
       currentStatus: active?.status ?? null,
       nextToken: nextWaiting?.token ?? null,
       waitingCount
+    });
+  });
+  api.get("/queue", (_req, res) => {
+    const db = readDb();
+    const upcoming = db.darbarSessions.filter((s) => ["Open", "Paused", "Closed"].includes(s.state)).sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
+    res.setHeader("Cache-Control", "no-store");
+    if (!upcoming) {
+      res.json({ session: null, currentToken: null, nextToken: null, waitingCount: 0 });
+      return;
+    }
+    const appts = db.appointments.filter((a) => a.sessionId === upcoming.id && a.status !== "Cancelled").sort((a, b) => a.token - b.token);
+    const active = appts.find((a) => a.status === "In meeting" || a.status === "Called") ?? null;
+    const nextWaiting = appts.find((a) => a.status === "Waiting" || a.status === "Checked in" || a.status === "Booked") ?? null;
+    res.json({
+      session: {
+        title: upcoming.title,
+        at: upcoming.at,
+        endAt: upcoming.endAt,
+        venue: upcoming.venue,
+        instructions: upcoming.instructions,
+        state: upcoming.state
+      },
+      currentToken: active?.token ?? null,
+      currentStatus: active?.status ?? null,
+      nextToken: nextWaiting?.token ?? null,
+      waitingCount: appts.filter(
+        (a) => a.status === "Waiting" || a.status === "Checked in" || a.status === "Booked"
+      ).length
     });
   });
   api.get("/verify/:token", (req, res) => {
@@ -1011,15 +1246,18 @@ async function startServer() {
         addAudit(db, user, "BOOTSTRAP", user.email, "Initialized first super administrator");
         return user;
       });
-      const token = generateOpaqueToken(24);
-      activeSessions.set(token, {
+      const token = issueAdminToken({
         userId: created.id,
         email: created.email,
         name: created.name,
         role: created.role,
         expiresAt: Date.now() + SESSION_TTL_MS
       });
-      res.status(201).json({ token, user: sanitizeAdminUser(created) });
+      res.status(201).json({
+        token,
+        user: sanitizeAdminUser(created),
+        totpSetupRecommended: true
+      });
     } catch (err) {
       const e = err;
       res.status(e.statusCode || 500).json({ error: e.message || "Server error" });
@@ -1032,24 +1270,42 @@ async function startServer() {
       const email = optStr(b, "email", 120).toLowerCase();
       const password = reqStr(b, "password", 256);
       const envPw = process.env.ADMIN_PASSWORD;
+      const envTotpSecret = (process.env.ADMIN_TOTP_SECRET || "").trim();
       if (envPw && envPw.length >= 8 && timingSafeStringMatch(password, envPw)) {
-        const token2 = generateOpaqueToken(24);
-        const session = {
+        const sessionBase = {
           userId: "env-super-admin",
           email: email || "admin@gbp007.office",
           name: "Office Super Admin",
           role: "super_admin",
           expiresAt: Date.now() + SESSION_TTL_MS
         };
-        activeSessions.set(token2, session);
+        if (envTotpSecret) {
+          const pendingToken = signToken({
+            typ: "mfa",
+            userId: sessionBase.userId,
+            email: sessionBase.email,
+            name: sessionBase.name,
+            role: sessionBase.role,
+            isEnvAdmin: true,
+            expiresAt: Date.now() + PENDING_MFA_TTL_MS
+          });
+          res.json({
+            mfaRequired: true,
+            pendingToken,
+            email: sessionBase.email
+          });
+          return;
+        }
+        const token2 = issueAdminToken(sessionBase);
         res.json({
           token: token2,
           user: {
-            id: session.userId,
-            email: session.email,
-            name: session.name,
-            role: session.role,
-            active: true
+            id: sessionBase.userId,
+            email: sessionBase.email,
+            name: sessionBase.name,
+            role: sessionBase.role,
+            active: true,
+            totpEnabled: false
           }
         });
         return;
@@ -1059,11 +1315,27 @@ async function startServer() {
         (u) => u.active && (email ? u.email === email : true)
       );
       if (!user || !verifyPassword(password, user.passwordHash)) {
-        res.status(401).json({ error: "Invalid credentials" });
+        res.status(401).json({ error: "Invalid credentials", code: "INVALID_CREDENTIALS" });
         return;
       }
-      const token = generateOpaqueToken(24);
-      activeSessions.set(token, {
+      if (user.totpEnabled && user.totpSecret) {
+        const pendingToken = signToken({
+          typ: "mfa",
+          userId: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          isEnvAdmin: false,
+          expiresAt: Date.now() + PENDING_MFA_TTL_MS
+        });
+        res.json({
+          mfaRequired: true,
+          pendingToken,
+          email: user.email
+        });
+        return;
+      }
+      const token = issueAdminToken({
         userId: user.id,
         email: user.email,
         name: user.name,
@@ -1076,8 +1348,257 @@ async function startServer() {
       res.status(e.statusCode || 500).json({ error: e.message || "Server error" });
     }
   });
+  api.post("/admin/login/verify-totp", async (req, res) => {
+    try {
+      checkRate(`${getClientIp(req)}:mfa`, 10);
+      const b = req.body ?? {};
+      const pendingToken = reqStr(b, "pendingToken", 1e3);
+      const code = reqStr(b, "code", 32);
+      const pending = verifySignedToken(pendingToken);
+      if (!pending || pending.typ !== "mfa" || pending.expiresAt < Date.now()) {
+        res.status(401).json({
+          error: "Verification session expired. Please sign in again.",
+          code: "MFA_EXPIRED"
+        });
+        return;
+      }
+      if (pending.isEnvAdmin) {
+        const envTotpSecret = (process.env.ADMIN_TOTP_SECRET || "").trim();
+        if (!envTotpSecret || !verifyTotpCode(envTotpSecret, code).valid) {
+          res.status(401).json({
+            error: "Invalid Google Authenticator code",
+            code: "INVALID_TOTP"
+          });
+          return;
+        }
+        const session = {
+          userId: pending.userId,
+          email: pending.email,
+          name: pending.name,
+          role: pending.role,
+          expiresAt: Date.now() + SESSION_TTL_MS
+        };
+        const token2 = issueAdminToken(session);
+        res.json({
+          token: token2,
+          user: {
+            id: session.userId,
+            email: session.email,
+            name: session.name,
+            role: session.role,
+            active: true,
+            totpEnabled: true
+          }
+        });
+        return;
+      }
+      const verifiedUser = await withTransaction((db) => {
+        const user = db.adminUsers.find((u) => u.id === pending.userId && u.active);
+        if (!user || !user.totpSecret || !user.totpEnabled) {
+          throw Object.assign(new Error("Two-factor authentication unavailable"), {
+            statusCode: 401
+          });
+        }
+        const isSixDigits = /^\d{6}$/.test(code.replace(/\s+/g, ""));
+        if (isSixDigits) {
+          const check = verifyTotpCode(user.totpSecret, code, {
+            lastUsedStep: user.totpLastStep
+          });
+          if (!check.valid || check.matchedStep === null) {
+            throw Object.assign(new Error("Invalid or already-used Authenticator code"), {
+              statusCode: 401
+            });
+          }
+          user.totpLastStep = check.matchedStep;
+          user.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+          addAudit(db, user, "LOGIN_TOTP", user.email, "Signed in with Google Authenticator");
+          return sanitizeAdminUser(user);
+        }
+        const norm = normalizeRecoveryCode(code);
+        const hashes = user.recoveryCodeHashes || [];
+        const matchIdx = hashes.findIndex((h) => verifyPassword(norm, h));
+        if (norm.length !== 8 || matchIdx < 0) {
+          throw Object.assign(new Error("Invalid Authenticator or recovery code"), {
+            statusCode: 401
+          });
+        }
+        hashes.splice(matchIdx, 1);
+        user.recoveryCodeHashes = hashes;
+        user.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+        addAudit(
+          db,
+          user,
+          "LOGIN_RECOVERY",
+          user.email,
+          `Signed in with recovery code (${hashes.length} remaining)`
+        );
+        return sanitizeAdminUser(user);
+      });
+      const token = issueAdminToken({
+        userId: verifiedUser.id,
+        email: verifiedUser.email,
+        name: verifiedUser.name,
+        role: verifiedUser.role,
+        expiresAt: Date.now() + SESSION_TTL_MS
+      });
+      res.json({ token, user: verifiedUser });
+    } catch (err) {
+      const e = err;
+      res.status(e.statusCode || 500).json({ error: e.message || "Verification failed" });
+    }
+  });
+  api.post("/admin/totp/setup", requireRole("viewer"), async (req, res) => {
+    try {
+      if (req.admin.userId === "env-super-admin") {
+        res.status(400).json({
+          error: "Set ADMIN_TOTP_SECRET in server environment for the env super admin."
+        });
+        return;
+      }
+      const secret = generateTotpSecret(20);
+      const otpauthUri = await withTransaction((db) => {
+        const user = db.adminUsers.find((u) => u.id === req.admin.userId && u.active);
+        if (!user) throw Object.assign(new Error("Account not found"), { statusCode: 404 });
+        if (user.totpEnabled) {
+          throw Object.assign(
+            new Error("Google Authenticator is already enabled. Disable it first to reset."),
+            { statusCode: 409 }
+          );
+        }
+        user.totpSecret = secret;
+        user.totpEnabled = false;
+        user.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+        return buildOtpAuthUri(secret, user.email, "GBP007");
+      });
+      res.json({ secret, otpauthUri });
+    } catch (err) {
+      const e = err;
+      res.status(e.statusCode || 500).json({ error: e.message || "Unable to start 2FA setup" });
+    }
+  });
+  api.post("/admin/totp/enable", requireRole("viewer"), async (req, res) => {
+    try {
+      if (req.admin.userId === "env-super-admin") {
+        res.status(400).json({ error: "Managed by environment ADMIN_TOTP_SECRET." });
+        return;
+      }
+      const b = req.body ?? {};
+      const code = reqStr(b, "code", 16);
+      const recoveryCodes = generateRecoveryCodes(8);
+      const updatedUser = await withTransaction((db) => {
+        const user = db.adminUsers.find((u) => u.id === req.admin.userId && u.active);
+        if (!user || !user.totpSecret) {
+          throw Object.assign(new Error("Start Google Authenticator setup first."), {
+            statusCode: 400
+          });
+        }
+        const check = verifyTotpCode(user.totpSecret, code);
+        if (!check.valid || check.matchedStep === null) {
+          throw Object.assign(new Error("Invalid 6-digit Google Authenticator code."), {
+            statusCode: 400
+          });
+        }
+        user.totpEnabled = true;
+        user.totpLastStep = check.matchedStep;
+        user.recoveryCodeHashes = recoveryCodes.map((c) => hashPassword(normalizeRecoveryCode(c)));
+        user.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+        addAudit(db, user, "TOTP_ENABLED", user.email, "Enabled Google Authenticator 2FA");
+        return sanitizeAdminUser(user);
+      });
+      res.json({ ok: true, user: updatedUser, recoveryCodes });
+    } catch (err) {
+      const e = err;
+      res.status(e.statusCode || 500).json({ error: e.message || "Unable to enable 2FA" });
+    }
+  });
+  api.post("/admin/totp/disable", requireRole("viewer"), async (req, res) => {
+    try {
+      if (req.admin.userId === "env-super-admin") {
+        res.status(400).json({ error: "Remove ADMIN_TOTP_SECRET in environment to disable." });
+        return;
+      }
+      const b = req.body ?? {};
+      const code = reqStr(b, "code", 32);
+      const updatedUser = await withTransaction((db) => {
+        const user = db.adminUsers.find((u) => u.id === req.admin.userId && u.active);
+        if (!user || !user.totpEnabled || !user.totpSecret) {
+          throw Object.assign(new Error("Two-factor authentication is not enabled."), {
+            statusCode: 400
+          });
+        }
+        const validTotp = verifyTotpCode(user.totpSecret, code).valid;
+        const norm = normalizeRecoveryCode(code);
+        const validRecovery = norm.length === 8 && (user.recoveryCodeHashes || []).some((h) => verifyPassword(norm, h));
+        if (!validTotp && !validRecovery) {
+          throw Object.assign(new Error("Enter a valid Authenticator or recovery code."), {
+            statusCode: 401
+          });
+        }
+        user.totpEnabled = false;
+        user.totpSecret = void 0;
+        user.totpLastStep = void 0;
+        user.recoveryCodeHashes = [];
+        user.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+        addAudit(db, user, "TOTP_DISABLED", user.email, "Disabled Google Authenticator 2FA");
+        return sanitizeAdminUser(user);
+      });
+      res.json({ ok: true, user: updatedUser });
+    } catch (err) {
+      const e = err;
+      res.status(e.statusCode || 500).json({ error: e.message || "Unable to disable 2FA" });
+    }
+  });
+  api.get("/admin/session", requireRole("viewer"), (req, res) => {
+    const db = readDb();
+    const dbUser = db.adminUsers.find((u) => u.id === req.admin.userId);
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      authenticated: true,
+      user: dbUser ? sanitizeAdminUser(dbUser) : {
+        id: req.admin.userId,
+        email: req.admin.email,
+        name: req.admin.name,
+        role: req.admin.role,
+        active: true,
+        totpEnabled: Boolean(process.env.ADMIN_TOTP_SECRET)
+      },
+      expiresAt: req.admin.expiresAt
+    });
+  });
+  api.get("/admin/health", requireRole("viewer"), (_req, res) => {
+    const storage = getStorageInfo();
+    const db = readDb();
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      api: "Operational",
+      database: storage.persistentConfigured ? storage.firebaseEnvConfigured ? "Configuration present (Firestore env vars set)" : "Operational (Persistent local disk)" : "Degraded (Ephemeral /tmp \u2014 configure persistent DB)",
+      storageMode: storage.storageMode,
+      appointmentsService: "Operational",
+      complaintsService: "Operational",
+      trackingService: "Operational",
+      authentication: "Operational",
+      twoFactor: "Google Authenticator (TOTP RFC 6238)",
+      fileStorage: storage.isServerless ? "Configuration required (ephemeral /tmp)" : "Operational",
+      notificationProvider: process.env.NOTIFY_URL?.startsWith("https://") && process.env.NOTIFY_TOKEN ? "Operational" : "Configuration required",
+      otpProvider: process.env.OTP_WEBHOOK_URL ? "Operational" : "Configuration required",
+      sessionSecretConfigured: Boolean(
+        process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
+      ),
+      lastDbOperationAt: storage.lastDbOperationAt,
+      counts: {
+        sessions: db.darbarSessions.length,
+        appointments: db.appointments.length,
+        complaints: db.complaints.length,
+        admins: db.adminUsers.length
+      },
+      version: "6.1.0"
+    });
+  });
   api.post("/admin/logout", requireRole("viewer"), (req, res) => {
-    if (req.bearerToken) activeSessions.delete(req.bearerToken);
+    if (req.bearerToken) {
+      activeSessions.delete(req.bearerToken);
+      revokedTokenHashes.add(req.bearerToken);
+    }
     res.json({ ok: true });
   });
   api.get("/admin/overview", requireRole("viewer"), (_req, res) => {
@@ -1748,19 +2269,83 @@ async function startServer() {
     res.setHeader("Content-Disposition", `attachment; filename="gbp007-${kind}.csv"`);
     res.send("\uFEFF" + lines.join("\r\n"));
   });
+  api.use((req, res) => {
+    res.status(404).json({
+      error: `API route not found: ${req.method} /api${req.path}`,
+      code: "ROUTE_NOT_FOUND"
+    });
+  });
   app.use("/api", api);
+  app.use((err, _req, res, _next) => {
+    const requestId = `req-${randomBytes3(6).toString("hex")}`;
+    const e = err;
+    const status = e.statusCode || (e.type === "entity.too.large" ? 413 : 500);
+    console.error(`[${requestId}]`, e.message || err);
+    res.status(status).json({
+      error: status === 413 ? "Uploaded payload is too large" : status >= 500 ? "Server error. Please try again." : e.message || "Request failed",
+      code: status >= 500 ? "SERVER_ERROR" : "REQUEST_ERROR",
+      requestId
+    });
+  });
+  return app;
+}
+
+// server.ts
+var PORT = Number(process.env.PORT || 3e3);
+async function startServer() {
+  const app = createApiApp();
+  startNotificationDispatcher();
   const isProd = process.env.NODE_ENV === "production";
   if (!isProd) {
+    app.get("/@vite/client", (_req, res) => {
+      res.type("application/javascript").send(`
+const sheetsMap = new Map();
+export class ErrorOverlay extends HTMLElement {}
+export function updateStyle(id, content) {
+  let style = sheetsMap.get(id);
+  if (!style) {
+    style = document.createElement('style');
+    style.setAttribute('type', 'text/css');
+    style.setAttribute('data-vite-dev-id', id);
+    document.head.appendChild(style);
+    sheetsMap.set(id, style);
+  }
+  style.textContent = content;
+}
+export function removeStyle(id) {
+  const style = sheetsMap.get(id);
+  if (style) {
+    document.head.removeChild(style);
+    sheetsMap.delete(id);
+  }
+}
+export function createHotContext() {
+  return {
+    data: {},
+    accept() {},
+    acceptExports() {},
+    dispose() {},
+    prune() {},
+    decline() {},
+    invalidate() {},
+    on() {},
+    off() {},
+    send() {},
+  };
+}
+export function injectQuery(url) { return url; }
+`.trim());
+    });
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: "spa"
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path2.resolve(process.cwd(), "dist");
-    app.use(express.static(distDir));
+    const distDir = path3.resolve(process.cwd(), "dist");
+    app.use(express2.static(distDir));
     app.get("*", (_req, res) => {
-      res.sendFile(path2.join(distDir, "index.html"));
+      res.sendFile(path3.join(distDir, "index.html"));
     });
   }
   app.listen(PORT, "0.0.0.0", () => {

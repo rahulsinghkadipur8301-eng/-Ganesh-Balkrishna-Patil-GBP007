@@ -117,6 +117,7 @@ export async function apiFetch<T>(
   token?: string,
 ): Promise<T> {
   const headers: Record<string, string> = {
+    Accept: 'application/json',
     ...(options.headers as Record<string, string> | undefined),
   };
   if (options.body && !headers['Content-Type']) {
@@ -125,8 +126,41 @@ export async function apiFetch<T>(
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(apiUrl(path), { ...options, headers });
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 20_000);
+  let res: Response;
+  try {
+    res = await fetch(apiUrl(path), {
+      ...options,
+      headers,
+      signal: options.signal ?? controller.signal,
+    });
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
+    throw Object.assign(
+      new Error(
+        isAbort
+          ? 'The server took too long to respond. Please try again.'
+          : 'Unable to reach the server. Check your internet connection and retry.',
+      ),
+      { status: 0, code: isAbort ? 'TIMEOUT' : 'NETWORK_ERROR' },
+    );
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+
+  const contentType = res.headers.get('content-type') || '';
   const text = await res.text();
+  const looksLikeHtml =
+    contentType.includes('text/html') || /^\s*<!doctype html/i.test(text) || /^\s*<html/i.test(text);
+
+  if (looksLikeHtml) {
+    throw Object.assign(
+      new Error('The API service is temporarily unavailable. Please try again later.'),
+      { status: res.status || 503, code: 'HTML_RESPONSE' },
+    );
+  }
+
   let data: unknown = null;
   try {
     data = text ? JSON.parse(text) : null;
@@ -134,11 +168,20 @@ export async function apiFetch<T>(
     data = null;
   }
   if (!res.ok) {
+    const obj = data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
     const errMsg =
-      data && typeof data === 'object' && 'error' in data
-        ? String((data as { error: unknown }).error)
-        : `Request failed (${res.status})`;
-    throw Object.assign(new Error(errMsg), { status: res.status });
+      obj && typeof obj.error === 'string' && obj.error
+        ? obj.error
+        : res.status === 404
+          ? 'Requested service or record was not found.'
+          : res.status >= 500
+            ? 'Server temporarily unavailable. Please try again.'
+            : `Request failed (${res.status})`;
+    throw Object.assign(new Error(errMsg), {
+      status: res.status,
+      code: obj && typeof obj.code === 'string' ? obj.code : undefined,
+      requestId: obj && typeof obj.requestId === 'string' ? obj.requestId : undefined,
+    });
   }
   return data as T;
 }
