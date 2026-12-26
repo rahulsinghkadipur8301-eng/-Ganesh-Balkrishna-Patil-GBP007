@@ -24,5 +24,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist", "dist-server", "src/GBP007-Website-Kit-v5", "GBP007-Janata-Darbar-v6"]
+  "exclude": ["dist", "dist-server", "src/GBP007-Website-Kit-v5", "GBP007-Janata-Darbar-v6", "GBP007-Vercel-Repair"]
 }

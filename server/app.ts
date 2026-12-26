@@ -6,6 +6,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import {
   addAudit,
   csvCell,
+  formatTokenCode,
   generateOpaqueToken,
   generateReference,
   getStorageInfo,
@@ -280,34 +281,89 @@ function validateLang(raw: unknown): LangCode {
   return 'mr';
 }
 
-function toPublicSession(db: OfficeDatabase, s: DarbarSession): DarbarSessionPublic {
+const AVG_MINUTES_PER_TOKEN = 8;
+
+function toPublicSession(db: OfficeDatabase, s: DarbarSession): DarbarSessionPublic & { nextTokenPreview: number } {
   const bookedCount = db.appointments.filter(
     (a) => a.sessionId === s.id && a.status !== 'Cancelled',
   ).length;
-  const { seq: _seq, ...rest } = s;
+  const { seq, ...rest } = s;
   return {
     ...rest,
     bookedCount,
     available: Math.max(0, s.capacity - bookedCount),
+    nextTokenPreview: seq + 1,
+  };
+}
+
+function isWaitingStatus(status: AppointmentStatus): boolean {
+  return status === 'Booked' || status === 'Checked in' || status === 'Waiting';
+}
+
+function isActiveStatus(status: AppointmentStatus): boolean {
+  return status === 'Called' || status === 'In meeting';
+}
+
+function computeQueueMetrics(
+  db: OfficeDatabase,
+  appt: OfficeDatabase['appointments'][number],
+) {
+  const sessionAppts = db.appointments
+    .filter((a) => a.sessionId === appt.sessionId && a.status !== 'Cancelled')
+    .sort((a, b) => a.token - b.token);
+
+  const nowServing = sessionAppts.find((a) => isActiveStatus(a.status)) ?? null;
+  let aheadCount = 0;
+  if (isWaitingStatus(appt.status)) {
+    const activeAhead = nowServing && nowServing.token !== appt.token ? 1 : 0;
+    const waitingAhead = sessionAppts.filter(
+      (a) => isWaitingStatus(a.status) && a.token < appt.token,
+    ).length;
+    aheadCount = activeAhead + waitingAhead;
+  }
+  const estimatedWaitMins =
+    appt.status === 'Completed' || appt.status === 'Cancelled' || appt.status === 'Absent'
+      ? 0
+      : isActiveStatus(appt.status)
+        ? 0
+        : aheadCount * AVG_MINUTES_PER_TOKEN;
+
+  return {
+    tokenCode: formatTokenCode(appt.token),
+    nowServingToken: nowServing?.token ?? null,
+    aheadCount,
+    queuePosition: isActiveStatus(appt.status)
+      ? 0
+      : isWaitingStatus(appt.status)
+        ? aheadCount + 1
+        : null,
+    estimatedWaitMins,
   };
 }
 
 function stripAppointmentForCitizen(db: OfficeDatabase, a: OfficeDatabase['appointments'][number]) {
   const session = db.darbarSessions.find((s) => s.id === a.sessionId);
+  const metrics = computeQueueMetrics(db, a);
   return {
     type: 'appointment' as const,
     ref: a.ref,
     verifyToken: a.verifyToken,
     token: a.token,
+    tokenCode: metrics.tokenCode,
     status: a.status,
     category: a.category,
     subject: a.subject,
     sessionId: a.sessionId,
+    sessionTitle: session?.title ?? '',
     at: session?.at ?? '',
     endAt: session?.endAt ?? '',
     venue: session?.venue ?? '',
     address: session?.address ?? '',
     mapUrl: session?.mapUrl ?? '',
+    aheadCount: metrics.aheadCount,
+    queuePosition: metrics.queuePosition,
+    estimatedWaitMins: metrics.estimatedWaitMins,
+    nowServingToken: metrics.nowServingToken,
     updates: a.updates,
     createdAt: a.createdAt,
     updatedAt: a.updatedAt,
@@ -458,82 +514,211 @@ export function createApiApp() {
     });
   });
 
-  // Public display screen (zero citizen PII!)
-  api.get('/display', (_req, res) => {
-    const db = readDb();
+  function buildDisplayPayload(db: OfficeDatabase) {
     const upcoming = db.darbarSessions
       .filter((s) => ['Open', 'Paused', 'Closed'].includes(s.state))
       .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
 
     if (!upcoming) {
-      res.setHeader('Cache-Control', 'no-store');
-      res.json({ session: null, currentToken: null, nextToken: null, waitingCount: 0 });
-      return;
+      return {
+        session: null,
+        currentToken: null,
+        currentTokenCode: null,
+        currentStatus: null,
+        nextToken: null,
+        nextTokenCode: null,
+        waitingCount: 0,
+        checkedInCount: 0,
+        completedCount: 0,
+        totalBooked: 0,
+        avgWaitMins: AVG_MINUTES_PER_TOKEN,
+        upcomingTokens: [] as Array<{
+          token: number;
+          tokenCode: string;
+          ref: string;
+          category: string;
+          status: string;
+          verifyToken: string;
+          aheadCount: number;
+          estimatedWaitMins: number;
+        }>,
+      };
     }
+
     const appts = db.appointments
       .filter((a) => a.sessionId === upcoming.id && a.status !== 'Cancelled')
       .sort((a, b) => a.token - b.token);
 
-    const active = appts.find((a) => a.status === 'In meeting' || a.status === 'Called') ?? null;
-    const nextWaiting =
-      appts.find((a) => a.status === 'Waiting' || a.status === 'Checked in' || a.status === 'Booked') ?? null;
-    const waitingCount = appts.filter(
-      (a) => a.status === 'Waiting' || a.status === 'Checked in' || a.status === 'Booked',
-    ).length;
+    const active = appts.find((a) => isActiveStatus(a.status)) ?? null;
+    const waitingList = appts.filter((a) => isWaitingStatus(a.status));
+    const nextWaiting = waitingList[0] ?? null;
+    const checkedInCount = appts.filter((a) => a.status === 'Checked in' || a.status === 'Waiting').length;
+    const completedCount = appts.filter((a) => a.status === 'Completed').length;
 
-    res.setHeader('Cache-Control', 'no-store');
-    res.json({
+    return {
       session: {
+        id: upcoming.id,
         title: upcoming.title,
         at: upcoming.at,
         endAt: upcoming.endAt,
         venue: upcoming.venue,
         instructions: upcoming.instructions,
         state: upcoming.state,
+        capacity: upcoming.capacity,
       },
       currentToken: active?.token ?? null,
+      currentTokenCode: active ? formatTokenCode(active.token) : null,
       currentStatus: active?.status ?? null,
       nextToken: nextWaiting?.token ?? null,
-      waitingCount,
-    });
+      nextTokenCode: nextWaiting ? formatTokenCode(nextWaiting.token) : null,
+      waitingCount: waitingList.length,
+      checkedInCount,
+      completedCount,
+      totalBooked: appts.length,
+      avgWaitMins: AVG_MINUTES_PER_TOKEN,
+      upcomingTokens: waitingList.slice(0, 8).map((a) => {
+        const m = computeQueueMetrics(db, a);
+        return {
+          token: a.token,
+          tokenCode: m.tokenCode,
+          ref: a.ref,
+          category: a.category,
+          status: a.status,
+          verifyToken: a.verifyToken,
+          aheadCount: m.aheadCount,
+          estimatedWaitMins: m.estimatedWaitMins,
+        };
+      }),
+    };
+  }
+
+  // Public display screen (zero citizen PII!)
+  api.get('/display', (_req, res) => {
+    const db = readDb();
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(buildDisplayPayload(db));
   });
 
   // Public alias /api/queue matching standard contract
   api.get('/queue', (_req, res) => {
     const db = readDb();
-    const upcoming = db.darbarSessions
-      .filter((s) => ['Open', 'Paused', 'Closed'].includes(s.state))
-      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
     res.setHeader('Cache-Control', 'no-store');
-    if (!upcoming) {
-      res.json({ session: null, currentToken: null, nextToken: null, waitingCount: 0 });
-      return;
-    }
-    const appts = db.appointments
-      .filter((a) => a.sessionId === upcoming.id && a.status !== 'Cancelled')
-      .sort((a, b) => a.token - b.token);
-    const active = appts.find((a) => a.status === 'In meeting' || a.status === 'Called') ?? null;
-    const nextWaiting =
-      appts.find((a) => a.status === 'Waiting' || a.status === 'Checked in' || a.status === 'Booked') ?? null;
-    res.json({
-      session: {
-        title: upcoming.title,
-        at: upcoming.at,
-        endAt: upcoming.endAt,
-        venue: upcoming.venue,
-        instructions: upcoming.instructions,
-        state: upcoming.state,
-      },
-      currentToken: active?.token ?? null,
-      currentStatus: active?.status ?? null,
-      nextToken: nextWaiting?.token ?? null,
-      waitingCount: appts.filter(
-        (a) => a.status === 'Waiting' || a.status === 'Checked in' || a.status === 'Booked',
-      ).length,
-    });
+    res.json(buildDisplayPayload(db));
   });
 
-  // Public opaque QR verification (minimum non-PII confirmation)
+  // Public non-PII searchable token directory (token #, JD-001, ref, category, session/status filter)
+  api.get('/tokens/search', (req, res) => {
+    try {
+      checkRate(`${getClientIp(req)}:tokenSearch`, 60);
+      const db = readDb();
+      const rawQ = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+      const qLower = rawQ.toLowerCase();
+      const normalizedTokenQuery = qLower.replace(/^#/, '').replace(/^jd[-_\s]*/i, '').replace(/^0+/, '');
+      const isNumericQuery = /^\d+$/.test(normalizedTokenQuery) && rawQ.length <= 10;
+      const sessionFilter = req.query.sessionId ? Number(req.query.sessionId) : 0;
+      const statusFilter = typeof req.query.status === 'string' ? req.query.status.toLowerCase() : 'all';
+
+      const publicSessions = db.darbarSessions
+        .filter((s) => s.state !== 'Draft')
+        .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+      const sessionMap = new Map(publicSessions.map((s) => [s.id, s]));
+
+      const allItems = db.appointments
+        .filter((a) => sessionMap.has(a.sessionId))
+        .filter((a) => !sessionFilter || a.sessionId === sessionFilter)
+        .filter((a) => {
+          if (statusFilter === 'waiting') return isWaitingStatus(a.status);
+          if (statusFilter === 'active') return isActiveStatus(a.status);
+          if (statusFilter === 'completed') return a.status === 'Completed';
+          if (statusFilter === 'cancelled') return a.status === 'Cancelled' || a.status === 'Absent';
+          return true;
+        })
+        .map((a) => {
+          const s = sessionMap.get(a.sessionId)!;
+          const m = computeQueueMetrics(db, a);
+          return {
+            ref: a.ref,
+            token: a.token,
+            tokenCode: m.tokenCode,
+            verifyToken: a.verifyToken,
+            status: a.status,
+            category: a.category,
+            sessionId: a.sessionId,
+            sessionTitle: s.title,
+            at: s.at,
+            endAt: s.endAt,
+            venue: s.venue,
+            address: s.address,
+            mapUrl: s.mapUrl,
+            aheadCount: m.aheadCount,
+            queuePosition: m.queuePosition,
+            estimatedWaitMins: m.estimatedWaitMins,
+            nowServingToken: m.nowServingToken,
+            createdAt: a.createdAt,
+            updatedAt: a.updatedAt,
+          };
+        })
+        .filter((item) => {
+          if (!qLower) return true;
+          const tokenStr = String(item.token);
+          if (isNumericQuery && (tokenStr === normalizedTokenQuery || item.tokenCode.toLowerCase().includes(normalizedTokenQuery))) {
+            return true;
+          }
+          return (
+            item.tokenCode.toLowerCase().includes(qLower) ||
+            `#${tokenStr}`.includes(qLower) ||
+            item.ref.toLowerCase().includes(qLower) ||
+            item.category.toLowerCase().includes(qLower) ||
+            item.sessionTitle.toLowerCase().includes(qLower) ||
+            item.venue.toLowerCase().includes(qLower) ||
+            item.status.toLowerCase().includes(qLower)
+          );
+        })
+        .sort((a, b) => {
+          const activeRank = (st: string) =>
+            st === 'In meeting' ? 0 : st === 'Called' ? 1 : st === 'Waiting' || st === 'Checked in' ? 2 : st === 'Booked' ? 3 : 4;
+          const diff = activeRank(a.status) - activeRank(b.status);
+          if (diff !== 0) return diff;
+          if (a.sessionId !== b.sessionId) return Date.parse(a.at) - Date.parse(b.at);
+          return a.token - b.token;
+        });
+
+      const scoped = db.appointments.filter(
+        (a) => sessionMap.has(a.sessionId) && (!sessionFilter || a.sessionId === sessionFilter),
+      );
+      const activeItem = scoped.find((a) => isActiveStatus(a.status as AppointmentStatus));
+      const waitingItems = scoped
+        .filter((a) => isWaitingStatus(a.status as AppointmentStatus))
+        .sort((a, b) => a.token - b.token);
+
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        tokens: allItems.slice(0, 100),
+        totalMatches: allItems.length,
+        sessions: publicSessions.map((s) => ({
+          id: s.id,
+          title: s.title,
+          at: s.at,
+          state: s.state,
+          venue: s.venue,
+        })),
+        summary: {
+          totalBooked: scoped.filter((a) => a.status !== 'Cancelled').length,
+          nowServingToken: activeItem?.token ?? null,
+          nowServingCode: activeItem ? formatTokenCode(activeItem.token) : null,
+          nextToken: waitingItems[0]?.token ?? null,
+          nextTokenCode: waitingItems[0] ? formatTokenCode(waitingItems[0].token) : null,
+          waitingCount: waitingItems.length,
+          completedCount: scoped.filter((a) => a.status === 'Completed').length,
+        },
+      });
+    } catch (err: unknown) {
+      const e = err as { statusCode?: number; message?: string };
+      res.status(e.statusCode || 500).json({ error: e.message || 'Unable to search tokens' });
+    }
+  });
+
+  // Public opaque QR verification (minimum non-PII confirmation + live queue status)
   api.get('/verify/:token', (req, res) => {
     const verifyToken = String(req.params.token || '');
     if (!/^[a-f0-9]{24,64}$/.test(verifyToken)) {
@@ -547,15 +732,27 @@ export function createApiApp() {
       return;
     }
     const session = db.darbarSessions.find((s) => s.id === appt.sessionId);
+    const metrics = computeQueueMetrics(db, appt);
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       valid: true,
       ref: appt.ref,
       token: appt.token,
+      tokenCode: metrics.tokenCode,
       status: appt.status,
+      category: appt.category,
       sessionTitle: session?.title ?? '',
       at: session?.at ?? '',
+      endAt: session?.endAt ?? '',
       venue: session?.venue ?? '',
+      address: session?.address ?? '',
+      mapUrl: session?.mapUrl ?? '',
+      aheadCount: metrics.aheadCount,
+      queuePosition: metrics.queuePosition,
+      estimatedWaitMins: metrics.estimatedWaitMins,
+      nowServingToken: metrics.nowServingToken,
+      updatedAt: appt.updatedAt,
+      updates: appt.updates.map((u) => ({ at: u.at, status: u.status })),
     });
   });
 

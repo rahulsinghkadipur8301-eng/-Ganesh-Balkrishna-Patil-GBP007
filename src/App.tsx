@@ -82,6 +82,7 @@ export default function App() {
     pathname === '/index.html' ||
     (!pathname.startsWith('/admin') &&
       pathname !== '/darbar/display' &&
+      pathname !== '/tokens' &&
       !pathname.startsWith('/verify/'));
 
   const navigateRoute = useCallback((nextPath: string) => {
@@ -358,13 +359,24 @@ export default function App() {
   }, []);
 
   // Standalone public & protected routes
-  if (pathname === '/darbar/display') {
-    return <TokenDisplayPage onGoHome={() => navigateRoute('/')} />;
+  if (pathname === '/darbar/display' || pathname === '/tokens') {
+    return (
+      <TokenDisplayPage
+        onGoHome={() => navigateRoute('/')}
+        onOpenRoute={navigateRoute}
+      />
+    );
   }
 
   if (pathname.startsWith('/verify/')) {
     const verifyToken = pathname.slice('/verify/'.length).split('/')[0] || '';
-    return <VerifyTokenPage token={verifyToken} onGoHome={() => navigateRoute('/')} />;
+    return (
+      <VerifyTokenPage
+        token={verifyToken}
+        onGoHome={() => navigateRoute('/')}
+        onOpenRoute={navigateRoute}
+      />
+    );
   }
 
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
@@ -460,6 +472,7 @@ export default function App() {
         settings={settings}
         onClose={() => setOfficeModal(null)}
         onRefreshSchedule={fetchPublicData}
+        onOpenRoute={navigateRoute}
       />
 
       <GbpDialog

@@ -1,10 +1,62 @@
 {
   "version": 1,
-  "nextSessionId": 1,
+  "nextSessionId": 4,
   "nextAppointmentNum": 1,
   "nextComplaintNum": 1,
   "adminUsers": [],
-  "darbarSessions": [],
+  "darbarSessions": [
+    {
+      "id": 1,
+      "title": "Janata Darbar — Morning Office Slot",
+      "at": "2026-12-27T04:30:00.000Z",
+      "endAt": "2026-12-27T07:30:00.000Z",
+      "venue": "Ward 18 Constituency Office, Vasai East",
+      "address": "Vasai East, Palghar, Maharashtra 401208",
+      "mapUrl": "https://maps.app.goo.gl/V5y8kWTCHyaKK3Mb8",
+      "capacity": 50,
+      "seq": 0,
+      "regOpensAt": "",
+      "regClosesAt": "",
+      "state": "Open",
+      "instructions": "Bring your digital QR pass (or Token Number) and any relevant supporting documents 10 minutes before your turn.",
+      "createdAt": "2026-12-26T11:37:06.239Z",
+      "updatedAt": "2026-12-26T11:37:06.239Z"
+    },
+    {
+      "id": 2,
+      "title": "Janata Darbar — Evening Public Hearing",
+      "at": "2026-12-29T10:30:00.000Z",
+      "endAt": "2026-12-29T13:30:00.000Z",
+      "venue": "Ward 18 Constituency Office, Vasai East",
+      "address": "Vasai East, Palghar, Maharashtra 401208",
+      "mapUrl": "https://maps.app.goo.gl/V5y8kWTCHyaKK3Mb8",
+      "capacity": 50,
+      "seq": 0,
+      "regOpensAt": "",
+      "regClosesAt": "",
+      "state": "Open",
+      "instructions": "Bring your digital QR pass (or Token Number) and any relevant supporting documents 10 minutes before your turn.",
+      "createdAt": "2026-12-26T11:37:06.239Z",
+      "updatedAt": "2026-12-26T11:37:06.239Z"
+    },
+    {
+      "id": 3,
+      "title": "Janata Darbar — Weekly Ward 18 Session",
+      "at": "2027-01-01T04:30:00.000Z",
+      "endAt": "2027-01-01T07:30:00.000Z",
+      "venue": "Ward 18 Constituency Office, Vasai East",
+      "address": "Vasai East, Palghar, Maharashtra 401208",
+      "mapUrl": "https://maps.app.goo.gl/V5y8kWTCHyaKK3Mb8",
+      "capacity": 50,
+      "seq": 0,
+      "regOpensAt": "",
+      "regClosesAt": "",
+      "state": "Open",
+      "instructions": "Bring your digital QR pass (or Token Number) and any relevant supporting documents 10 minutes before your turn.",
+      "createdAt": "2026-12-26T11:37:06.239Z",
+      "updatedAt": "2026-12-26T11:37:06.239Z"
+    }
+  ],
   "appointments": [],
   "complaints": [],
   "departments": [
@@ -15,8 +67,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T10:41:21.439Z",
-      "updatedAt": "2026-12-25T10:41:21.439Z"
+      "createdAt": "2026-12-26T11:37:06.239Z",
+      "updatedAt": "2026-12-26T11:37:06.239Z"
     },
     {
       "id": "dept-2",
@@ -25,8 +77,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T10:41:21.439Z",
-      "updatedAt": "2026-12-25T10:41:21.439Z"
+      "createdAt": "2026-12-26T11:37:06.239Z",
+      "updatedAt": "2026-12-26T11:37:06.239Z"
     },
     {
       "id": "dept-3",
@@ -35,8 +87,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T10:41:21.439Z",
-      "updatedAt": "2026-12-25T10:41:21.439Z"
+      "createdAt": "2026-12-26T11:37:06.239Z",
+      "updatedAt": "2026-12-26T11:37:06.239Z"
     },
     {
       "id": "dept-4",
@@ -45,8 +97,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T10:41:21.439Z",
-      "updatedAt": "2026-12-25T10:41:21.439Z"
+      "createdAt": "2026-12-26T11:37:06.239Z",
+      "updatedAt": "2026-12-26T11:37:06.239Z"
     },
     {
       "id": "dept-5",
@@ -55,8 +107,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T10:41:21.439Z",
-      "updatedAt": "2026-12-25T10:41:21.439Z"
+      "createdAt": "2026-12-26T11:37:06.239Z",
+      "updatedAt": "2026-12-26T11:37:06.239Z"
     },
     {
       "id": "dept-6",
@@ -65,8 +117,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T10:41:21.439Z",
-      "updatedAt": "2026-12-25T10:41:21.439Z"
+      "createdAt": "2026-12-26T11:37:06.239Z",
+      "updatedAt": "2026-12-26T11:37:06.239Z"
     },
     {
       "id": "dept-7",
@@ -75,8 +127,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T10:41:21.439Z",
-      "updatedAt": "2026-12-25T10:41:21.439Z"
+      "createdAt": "2026-12-26T11:37:06.239Z",
+      "updatedAt": "2026-12-26T11:37:06.239Z"
     },
     {
       "id": "dept-8",
@@ -85,8 +137,8 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T10:41:21.439Z",
-      "updatedAt": "2026-12-25T10:41:21.439Z"
+      "createdAt": "2026-12-26T11:37:06.239Z",
+      "updatedAt": "2026-12-26T11:37:06.239Z"
     },
     {
       "id": "dept-9",
@@ -95,21 +147,21 @@
       "internalEmail": "",
       "followUpDays": 7,
       "active": true,
-      "createdAt": "2026-12-25T10:41:21.439Z",
-      "updatedAt": "2026-12-25T10:41:21.439Z"
+      "createdAt": "2026-12-26T11:37:06.239Z",
+      "updatedAt": "2026-12-26T11:37:06.239Z"
     }
   ],
   "notificationQueue": [],
   "auditLogs": [],
   "publicSettings": {
-    "officeAddress": "",
+    "officeAddress": "Ward 18 Constituency Office, Vasai East, Palghar, Maharashtra 401208",
     "officePhone": "",
     "officeEmail": "",
-    "officeHours": "",
+    "officeHours": "Mon – Sat, 10:00 AM – 7:00 PM IST",
     "publicNotice": "",
     "instagramUrl": "https://www.instagram.com/gbp007_ganeshbalkrishnapatil/",
     "mapUrl": "https://maps.app.goo.gl/V5y8kWTCHyaKK3Mb8",
     "registrationEnabled": true,
-    "updatedAt": "2026-12-25T10:41:21.438Z"
+    "updatedAt": "2026-12-26T11:37:06.239Z"
   }
 }

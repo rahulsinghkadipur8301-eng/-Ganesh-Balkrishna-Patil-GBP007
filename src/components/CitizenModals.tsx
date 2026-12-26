@@ -13,8 +13,11 @@ import {
   apiFetch,
   apiUrl,
   downloadCalendarIcs,
+  downloadTokenPassPng,
   encodeUploadFile,
+  extractVerifyToken,
   formatIstDateTime,
+  formatTokenCode,
   loadSavedRefs,
   makeIdempotencyKey,
   saveRefLocally,
@@ -23,8 +26,11 @@ import {
   type DarbarSessionPublic,
   type EncodedUpload,
   type PublicSettings,
+  type PublicTokenEntry,
   type SavedRefEntry,
+  type TokenSearchResponse,
   type TrackedRecord,
+  type VerifyPassResult,
 } from '../utils/officeApi';
 
 export type CitizenModalMode = null | 'book' | 'complaint' | 'track' | 'privacy';
@@ -38,6 +44,7 @@ interface CitizenModalsProps {
   settings: PublicSettings | null;
   onClose: () => void;
   onRefreshSchedule: () => void;
+  onOpenRoute?: (route: string) => void;
 }
 
 const getSessionStateLabel = (state: string, lang: LangIndex) => {
@@ -60,6 +67,7 @@ export const CitizenModals: React.FC<CitizenModalsProps> = ({
   settings,
   onClose,
   onRefreshSchedule,
+  onOpenRoute,
 }) => {
   useEffect(() => {
     if (!mode) return;
@@ -120,6 +128,7 @@ export const CitizenModals: React.FC<CitizenModalsProps> = ({
               otpConfigured={otpConfigured}
               onClose={onClose}
               onRefreshSchedule={onRefreshSchedule}
+              onOpenRoute={onOpenRoute}
             />
           )}
           {mode === 'complaint' && (
@@ -130,7 +139,12 @@ export const CitizenModals: React.FC<CitizenModalsProps> = ({
             />
           )}
           {mode === 'track' && (
-            <TrackFlow lang={lang} onRefreshSchedule={onRefreshSchedule} />
+            <TrackFlow
+              lang={lang}
+              onRefreshSchedule={onRefreshSchedule}
+              onOpenRoute={onOpenRoute}
+              onClose={onClose}
+            />
           )}
           {mode === 'privacy' && (
             <PrivacyNotice lang={lang} settings={settings} />
@@ -143,25 +157,58 @@ export const CitizenModals: React.FC<CitizenModalsProps> = ({
 
 /* ---------------- Appointment QR Receipt ---------------- */
 
+const TOKEN_PROGRESS_STEPS = [
+  'Booked',
+  'Checked in',
+  'Waiting',
+  'Called',
+  'In meeting',
+  'Completed',
+] as const;
+
 const AppointmentReceipt: React.FC<{
   appt: CitizenAppointment;
   lang: LangIndex;
   phone?: string;
   onCancelled?: (next: CitizenAppointment) => void;
+  onOpenRoute?: (route: string) => void;
   onDone: () => void;
-}> = ({ appt, lang, phone, onCancelled, onDone }) => {
+}> = ({ appt, lang, phone, onCancelled, onOpenRoute, onDone }) => {
   const [qrUrl, setQrUrl] = useState<string>('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [liveMeta, setLiveMeta] = useState<{
+    status: string;
+    aheadCount?: number;
+    estimatedWaitMins?: number;
+    nowServingToken?: number | null;
+  }>({
+    status: appt.status,
+    aheadCount: appt.aheadCount,
+    estimatedWaitMins: appt.estimatedWaitMins,
+    nowServingToken: appt.nowServingToken,
+  });
+
   const lotusSrc = gbpAssetUrl('lotus.svg', import.meta.env.BASE_URL);
+  const tokenCode = appt.tokenCode || formatTokenCode(appt.token);
   const verifyUrl = `${window.location.origin}/verify/${appt.verifyToken}`;
+
+  useEffect(() => {
+    setLiveMeta({
+      status: appt.status,
+      aheadCount: appt.aheadCount,
+      estimatedWaitMins: appt.estimatedWaitMins,
+      nowServingToken: appt.nowServingToken,
+    });
+  }, [appt.status, appt.aheadCount, appt.estimatedWaitMins, appt.nowServingToken]);
 
   useEffect(() => {
     let active = true;
     QRCode.toDataURL(verifyUrl, {
-      width: 240,
+      width: 360,
       margin: 2,
+      errorCorrectionLevel: 'M',
       color: { dark: '#0b2239', light: '#ffffff' },
     })
       .then((url) => {
@@ -173,17 +220,75 @@ const AppointmentReceipt: React.FC<{
     };
   }, [verifyUrl]);
 
+  // Live queue refresh for active passes
+  useEffect(() => {
+    if (['Cancelled', 'Completed', 'Absent'].includes(liveMeta.status)) return;
+    let active = true;
+    const poll = () => {
+      apiFetch<VerifyPassResult>(`/api/verify/${encodeURIComponent(appt.verifyToken)}`)
+        .then((res) => {
+          if (!active || !res.valid) return;
+          setLiveMeta({
+            status: res.status || liveMeta.status,
+            aheadCount: res.aheadCount,
+            estimatedWaitMins: res.estimatedWaitMins,
+            nowServingToken: res.nowServingToken,
+          });
+        })
+        .catch(() => {});
+    };
+    poll();
+    const id = window.setInterval(poll, 20000);
+    return () => {
+      active = false;
+      window.clearInterval(id);
+    };
+  }, [appt.verifyToken, liveMeta.status]);
+
+  const handleCopy = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setMsg(label);
+    } catch {
+      setMsg(text);
+    }
+  };
+
+  const handleDownloadPng = async () => {
+    if (!qrUrl) return;
+    setBusy(true);
+    try {
+      await downloadTokenPassPng({
+        token: appt.token,
+        tokenCode,
+        ref: appt.ref,
+        status: liveMeta.status,
+        category: appt.category,
+        sessionTitle: appt.sessionTitle,
+        at: appt.at,
+        venue: appt.venue,
+        verifyUrl,
+        qrDataUrl: qrUrl,
+      });
+      setMsg(translate('QR टोकन पास डाउनलोड झाला.|QR टोकन पास डाउनलोड हो गया।|Digital QR Token Pass downloaded.', lang));
+    } catch {
+      setMsg('Could not generate PNG card.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleShare = async () => {
-    const shareText = `GBP007 Janata Darbar\nRef: ${appt.ref}\nToken: #${appt.token}\nStatus: ${appt.status}\nVerify: ${verifyUrl}`;
+    const shareText = `GBP007 Janata Darbar Pass\nToken: #${appt.token} (${tokenCode})\nRef: ${appt.ref}\nStatus: ${liveMeta.status}\nVerify QR: ${verifyUrl}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: `GBP007 ${appt.ref}`, text: shareText });
+        await navigator.share({ title: `GBP007 Token #${appt.token}`, text: shareText, url: verifyUrl });
       } else if (navigator.clipboard) {
         await navigator.clipboard.writeText(shareText);
-        setMsg(translate('माहिती कॉपी केली.|जानकारी कॉपी हो गई।|Receipt details copied.', lang));
+        setMsg(translate('माहिती कॉपी केली.|जानकारी कॉपी हो गई।|Pass details copied.', lang));
       }
     } catch {
-      // User dismissed share sheet
+      // Dismissed
     }
   };
 
@@ -208,9 +313,13 @@ const AppointmentReceipt: React.FC<{
 
   const canCancel =
     Boolean(phone) &&
-    appt.status !== 'Cancelled' &&
-    appt.status !== 'Completed' &&
+    liveMeta.status !== 'Cancelled' &&
+    liveMeta.status !== 'Completed' &&
     (!appt.endAt || Date.parse(appt.endAt || appt.at) > Date.now());
+
+  const stepIdx = TOKEN_PROGRESS_STEPS.indexOf(
+    liveMeta.status as (typeof TOKEN_PROGRESS_STEPS)[number],
+  );
 
   return (
     <div className="receipt-wrap">
@@ -218,10 +327,20 @@ const AppointmentReceipt: React.FC<{
         <div className="receipt-brand">
           <img src={lotusSrc} alt="" />
           <span>GBP<b>007</b></span>
-          <span className="receipt-badge">{getApptStatusLabel(appt.status, lang)}</span>
+          <span
+            className={`receipt-badge${
+              liveMeta.status === 'Cancelled'
+                ? ' cancelled'
+                : liveMeta.status === 'In meeting' || liveMeta.status === 'Called'
+                  ? ' active'
+                  : ''
+            }`}
+          >
+            {getApptStatusLabel(liveMeta.status, lang)}
+          </span>
         </div>
         <h3>
-          {translate('जनता दरबार भेट पावती|जनता दरबार भेंट रसीद|Janata Darbar Appointment Pass', lang)}
+          {translate('जनता दरबार डिजिटल टोकन पास|जनता दरबार डिजिटल टोकन पास|Janata Darbar Digital Token Pass', lang)}
         </h3>
 
         <div className="receipt-grid">
@@ -230,16 +349,72 @@ const AppointmentReceipt: React.FC<{
               {translate('टोकन क्र.|टोकन सं.|Token No.', lang)}
             </span>
             <strong className="receipt-token">#{appt.token}</strong>
+            <span className="receipt-token-code">{tokenCode}</span>
           </div>
-          <div>
+          <div className="receipt-ref-box">
             <span className="receipt-label">
               {translate('संदर्भ क्रमांक|संदर्भ संख्या|Reference ID', lang)}
             </span>
             <strong className="receipt-ref">{appt.ref}</strong>
+            <button
+              type="button"
+              className="mini-copy-btn no-print"
+              onClick={() =>
+                handleCopy(
+                  appt.ref,
+                  translate('संदर्भ क्र. कॉपी केला.|संदर्भ सं. कॉपी हो गई।|Reference ID copied.', lang),
+                )
+              }
+            >
+              {translate('कॉपी करा|कॉपी करें|Copy Ref', lang)}
+            </button>
           </div>
         </div>
 
+        {/* Live queue insights */}
+        {!['Cancelled', 'Completed', 'Absent'].includes(liveMeta.status) && (
+          <div className="token-metrics-strip">
+            <div>
+              <span>{translate('सध्या सुरू|अभी चल रहा|Now Serving', lang)}</span>
+              <strong>{liveMeta.nowServingToken ? `#${liveMeta.nowServingToken}` : '—'}</strong>
+            </div>
+            <div>
+              <span>{translate('तुमच्या पुढे|आपसे आगे|Ahead of You', lang)}</span>
+              <strong>{liveMeta.aheadCount ?? 0}</strong>
+            </div>
+            <div>
+              <span>{translate('अंदाजे वेळ|अनुमानित समय|Est. Wait', lang)}</span>
+              <strong>
+                {(liveMeta.estimatedWaitMins ?? 0) === 0
+                  ? translate('तुमचा क्रमांक|आपकी बारी|Next / Now', lang)
+                  : `~${liveMeta.estimatedWaitMins} min`}
+              </strong>
+            </div>
+          </div>
+        )}
+
+        {/* Token Status Stepper */}
+        {liveMeta.status !== 'Cancelled' && (
+          <div className="token-stepper" aria-label="Token progress">
+            {TOKEN_PROGRESS_STEPS.map((st, idx) => (
+              <div
+                key={st}
+                className={`token-step${idx <= stepIdx ? ' done' : ''}${idx === stepIdx ? ' current' : ''}`}
+              >
+                <span className="token-step-dot" />
+                <span className="token-step-label">{getApptStatusLabel(st, lang)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
         <dl className="receipt-details">
+          {appt.sessionTitle && (
+            <>
+              <dt>{translate('सत्र|सत्र|Session', lang)}</dt>
+              <dd>{appt.sessionTitle}</dd>
+            </>
+          )}
           {appt.at && (
             <>
               <dt>{translate('दिनांक व वेळ|तिथि व समय|Date & Time (IST)', lang)}</dt>
@@ -262,9 +437,31 @@ const AppointmentReceipt: React.FC<{
         {qrUrl && (
           <div className="receipt-qr">
             <img src={qrUrl} alt={`Verification QR for ${appt.ref}`} />
+            <div className="qr-actions-inline no-print">
+              <button
+                type="button"
+                className="office-btn primary small"
+                disabled={busy}
+                onClick={handleDownloadPng}
+              >
+                {translate('QR पास डाउनलोड (PNG)|QR पास डाउनलोड (PNG)|Download QR Pass (PNG)', lang)}
+              </button>
+              <button
+                type="button"
+                className="office-btn small"
+                onClick={() =>
+                  handleCopy(
+                    verifyUrl,
+                    translate('QR लिंक कॉपी केली.|QR लिंक कॉपी हो गया।|Verification link copied.', lang),
+                  )
+                }
+              >
+                {translate('लिंक कॉपी|लिंक कॉपी|Copy QR Link', lang)}
+              </button>
+            </div>
             <p>
               {translate(
-                'कार्यालयात तपासणीसाठी हा QR कोड दाखवा.|कार्यालय में सत्यापन के लिए यह QR कोड दिखाएँ।|Show this QR code at the desk for quick verification.',
+                'कार्यालयात तपासणीसाठी हा QR कोड दाखवा किंवा PNG जतन करा.|कार्यालय में सत्यापन के लिए यह QR कोड दिखाएँ या PNG सहेजें।|Show this scannable QR code at the Janata Darbar desk for instant verification.',
                 lang,
               )}
             </p>
@@ -273,25 +470,37 @@ const AppointmentReceipt: React.FC<{
 
         <p className="receipt-note">
           {translate(
-            'कृपया संदर्भ क्रमांक आणि नोंदणीकृत मोबाईल क्रमांक जतन करून ठेवा.|कृपया संदर्भ संख्या और पंजीकृत मोबाइल नंबर सहेज कर रखें।|Save your Reference ID and registered mobile number to track or cancel this booking.',
+            'तुमचा टोकन क्रमांक (# किंवा JD-क्र.) कधीही “टोकन शोधा” विभागातून तपासता येईल.|अपना टोकन नंबर (# या JD-सं.) कभी भी “टोकन खोजें” से ट्रैक कर सकते हैं।|Search your Token Number anytime in the Search Token section, or use Reference ID + Mobile for full private details.',
             lang,
           )}
         </p>
       </div>
 
-      {msg && <div className="office-alert info">{msg}</div>}
+      {msg && <div className="office-alert info no-print">{msg}</div>}
 
       <div className="office-actions-row no-print">
         <button type="button" className="office-btn primary" onClick={() => window.print()}>
           {translate('प्रिंट / PDF जतन करा|प्रिंट / PDF सहेजें|Print / Save PDF', lang)}
         </button>
+        {onOpenRoute && (
+          <button
+            type="button"
+            className="office-btn"
+            onClick={() => {
+              onDone();
+              onOpenRoute(`/darbar/display?q=${appt.token}`);
+            }}
+          >
+            {translate('थेट रांग पाहा ↗|लाइव कतार देखें ↗|View Live Queue ↗', lang)}
+          </button>
+        )}
         {appt.at && (
           <button
             type="button"
             className="office-btn"
             onClick={() => downloadCalendarIcs(appt)}
           >
-            {translate('कॅलेंडरमध्ये जोडा (.ics)|कैलेंडर में जोड़ें (.ics)|Add to Calendar', lang)}
+            {translate('कॅलेंडर (.ics)|कैलेंडर (.ics)|Add to Calendar', lang)}
           </button>
         )}
         <button type="button" className="office-btn" onClick={handleShare}>
@@ -323,9 +532,7 @@ const AppointmentReceipt: React.FC<{
               disabled={busy}
               onClick={handleCancel}
             >
-              {busy
-                ? '...'
-                : translate('होय, रद्द करा|हाँ, रद्द करें|Yes, Cancel', lang)}
+              {busy ? '...' : translate('होय, रद्द करा|हाँ, रद्द करें|Yes, Cancel', lang)}
             </button>
             <button
               type="button"
@@ -356,7 +563,8 @@ const BookingFlow: React.FC<{
   otpConfigured: boolean;
   onClose: () => void;
   onRefreshSchedule: () => void;
-}> = ({ lang, sessions, registrationEnabled, otpConfigured, onClose, onRefreshSchedule }) => {
+  onOpenRoute?: (route: string) => void;
+}> = ({ lang, sessions, registrationEnabled, otpConfigured, onClose, onRefreshSchedule, onOpenRoute }) => {
   const openSessions = sessions.filter((s) => s.state === 'Open' && s.available > 0);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [sessionId, setSessionId] = useState<number>(openSessions[0]?.id ?? 0);
@@ -401,6 +609,7 @@ const BookingFlow: React.FC<{
           setReceipt(updated);
           onRefreshSchedule();
         }}
+        onOpenRoute={onOpenRoute}
         onDone={onClose}
       />
     );
@@ -527,6 +736,11 @@ const BookingFlow: React.FC<{
                   </div>
                   <div className="session-pick-meta">{formatIstDateTime(s.at, lang)}</div>
                   <div className="session-pick-meta">{s.venue}</div>
+                  <div className="session-next-token">
+                    {translate('पुढील टोकन क्रमांक|अगला टोकन नंबर|Next instant token', lang)}:{' '}
+                    <strong>#{s.nextTokenPreview ?? s.bookedCount + 1}</strong>{' '}
+                    ({formatTokenCode(s.nextTokenPreview ?? s.bookedCount + 1)})
+                  </div>
                   {s.instructions && <div className="session-pick-note">{s.instructions}</div>}
                 </button>
               ))}
@@ -1060,12 +1274,122 @@ const ComplaintFlow: React.FC<{
   );
 };
 
-/* ---------------- Track & My Registrations ---------------- */
+/* ---------------- Searchable Token & Application Hub ---------------- */
+
+const InlineTokenQrCard: React.FC<{
+  item: PublicTokenEntry;
+  lang: LangIndex;
+  onOpenRoute?: (route: string) => void;
+  onCloseModal?: () => void;
+}> = ({ item, lang, onOpenRoute, onCloseModal }) => {
+  const [qrUrl, setQrUrl] = useState('');
+  const [copied, setCopied] = useState(false);
+  const verifyUrl = `${window.location.origin}/verify/${item.verifyToken}`;
+
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(verifyUrl, {
+      width: 300,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#0b2239', light: '#ffffff' },
+    })
+      .then((u) => {
+        if (active) setQrUrl(u);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [verifyUrl]);
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(verifyUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  return (
+    <div className="token-qr-expand">
+      {qrUrl && <img src={qrUrl} alt={`QR for ${item.tokenCode}`} className="token-qr-mini" />}
+      <div className="token-qr-expand-info">
+        <div className="token-qr-expand-title">
+          <strong>#{item.token} ({item.tokenCode})</strong> · {item.ref}
+        </div>
+        <p className="receipt-note" style={{ margin: '4px 0 10px' }}>
+          {translate(
+            'तपासणीसाठी हा QR कोड स्कॅन करा. वैयक्तिक माहिती कधीही सार्वजनिक केली जात नाही.|सत्यापन के लिए यह QR कोड स्कैन करें। निजी जानकारी सार्वजनिक नहीं होती।|Scan to verify this token pass. Zero personal contact details are shown publicly.',
+            lang,
+          )}
+        </p>
+        <div className="office-actions-row">
+          {qrUrl && (
+            <button
+              type="button"
+              className="office-btn primary small"
+              onClick={() =>
+                downloadTokenPassPng({
+                  token: item.token,
+                  tokenCode: item.tokenCode,
+                  ref: item.ref,
+                  status: item.status,
+                  category: item.category,
+                  sessionTitle: item.sessionTitle,
+                  at: item.at,
+                  venue: item.venue,
+                  verifyUrl,
+                  qrDataUrl: qrUrl,
+                })
+              }
+            >
+              {translate('PNG डाउनलोड|PNG डाउनलोड|Download PNG', lang)}
+            </button>
+          )}
+          <button type="button" className="office-btn small" onClick={handleCopyLink}>
+            {copied
+              ? translate('कॉपी झाले!|कॉपी हो गया!|Copied!', lang)
+              : translate('लिंक कॉपी|लिंक कॉपी|Copy Link', lang)}
+          </button>
+          {onOpenRoute && (
+            <button
+              type="button"
+              className="office-btn small"
+              onClick={() => {
+                onCloseModal?.();
+                onOpenRoute(`/verify/${item.verifyToken}`);
+              }}
+            >
+              {translate('पास उघडा ↗|पास खोलें ↗|Open Pass ↗', lang)}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const TrackFlow: React.FC<{
   lang: LangIndex;
   onRefreshSchedule: () => void;
-}> = ({ lang, onRefreshSchedule }) => {
+  onOpenRoute?: (route: string) => void;
+  onClose?: () => void;
+}> = ({ lang, onRefreshSchedule, onOpenRoute, onClose }) => {
+  const [tab, setTab] = useState<'token' | 'full' | 'qr'>('token');
+
+  // Tab 1: Searchable Token Directory state
+  const [tokenQuery, setTokenQuery] = useState('');
+  const [sessionFilter, setSessionFilter] = useState<number>(0);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'waiting' | 'completed'>('all');
+  const [searchData, setSearchData] = useState<TokenSearchResponse | null>(null);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [expandedVerifyToken, setExpandedVerifyToken] = useState<string>('');
+
+  // Tab 2: Private Ref + Phone Lookup state
   const [refInput, setRefInput] = useState('');
   const [phoneInput, setPhoneInput] = useState('');
   const [savedRefs] = useState<SavedRefEntry[]>(() => loadSavedRefs());
@@ -1078,11 +1402,117 @@ const TrackFlow: React.FC<{
   const [error, setError] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
 
+  // Tab 3: QR Verify / Paste state
+  const [qrInput, setQrInput] = useState('');
+  const [qrError, setQrError] = useState('');
+  const [scannerActive, setScannerActive] = useState(false);
+  const videoRef = React.useRef<HTMLVideoElement | null>(null);
+  const streamRef = React.useRef<MediaStream | null>(null);
+
   useEffect(() => {
     return () => {
       Object.values(photoUrls).forEach((u) => URL.revokeObjectURL(u));
     };
   }, [photoUrls]);
+
+  // Stop camera stream cleanly on unmount or tab switch
+  useEffect(() => {
+    if (tab === 'qr' && scannerActive) return;
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    if (tab !== 'qr') setScannerActive(false);
+  }, [tab, scannerActive]);
+
+  // Fetch public searchable tokens (debounced)
+  useEffect(() => {
+    if (tab !== 'token') return;
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setSearchLoading(true);
+      setSearchError('');
+      try {
+        const params = new URLSearchParams();
+        if (tokenQuery.trim()) params.set('q', tokenQuery.trim());
+        if (sessionFilter) params.set('sessionId', String(sessionFilter));
+        if (statusFilter !== 'all') params.set('status', statusFilter);
+        const res = await apiFetch<TokenSearchResponse>(`/api/tokens/search?${params.toString()}`);
+        if (active) setSearchData(res);
+      } catch (err) {
+        if (active) setSearchError(err instanceof Error ? err.message : 'Unable to search tokens');
+      } finally {
+        if (active) setSearchLoading(false);
+      }
+    }, 180);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [tab, tokenQuery, sessionFilter, statusFilter]);
+
+  const startCameraScanner = async () => {
+    setQrError('');
+    const win = window as unknown as { BarcodeDetector?: new (opts: { formats: string[] }) => { detect: (el: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>> } };
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setQrError(translate('कॅमेरा उपलब्ध नाही. कृपया QR लिंक किंवा कोड खाली पेस्ट करा.|कैमरा उपलब्ध नहीं है। कृपया QR लिंक या कोड नीचे पेस्ट करें।|Camera is unavailable here. Paste your QR link or code below.', lang));
+      return;
+    }
+    if (!win.BarcodeDetector) {
+      setQrError(translate('हा ब्राउझर थेट QR स्कॅनिंग सपोर्ट करत नाही. कृपया QR लिंक खाली पेस्ट करा.|यह ब्राउज़र लाइव QR स्कैन सपोर्ट नहीं करता। कृपया लिंक नीचे पेस्ट करें।|Live QR camera scanning is not supported in this browser. Paste the verification link below or scan with your phone camera app.', lang));
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      streamRef.current = stream;
+      setScannerActive(true);
+      window.setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      }, 100);
+      const detector = new win.BarcodeDetector({ formats: ['qr_code'] });
+      const scanLoop = window.setInterval(async () => {
+        if (!videoRef.current || !streamRef.current) {
+          window.clearInterval(scanLoop);
+          return;
+        }
+        try {
+          const codes = await detector.detect(videoRef.current);
+          const raw = codes[0]?.rawValue || '';
+          const tok = extractVerifyToken(raw);
+          if (tok) {
+            window.clearInterval(scanLoop);
+            streamRef.current?.getTracks().forEach((t) => t.stop());
+            streamRef.current = null;
+            setScannerActive(false);
+            onClose?.();
+            onOpenRoute?.(`/verify/${tok}`);
+          }
+        } catch {
+          // Ignore single frame decode error
+        }
+      }, 450);
+    } catch {
+      setQrError(translate('कॅमेरा परवानगी नाकारली. कृपया QR लिंक खाली पेस्ट करा.|कैमरा अनुमति नहीं मिली। कृपया लिंक नीचे पेस्ट करें।|Camera permission denied. Paste your QR verification link below.', lang));
+    }
+  };
+
+  const handleVerifyPaste = (e: React.FormEvent) => {
+    e.preventDefault();
+    const tok = extractVerifyToken(qrInput);
+    if (!tok) {
+      setQrError(
+        translate(
+          'वैध QR पडताळणी लिंक किंवा टोकन कोड टाका.|वैध QR सत्यापन लिंक या कोड दर्ज करें।|Enter a valid GBP007 verification URL (…/verify/…) or QR token code.',
+          lang,
+        ),
+      );
+      return;
+    }
+    setQrError('');
+    onClose?.();
+    onOpenRoute?.(`/verify/${tok}`);
+  };
 
   const loadResolutionPhoto = async (filename: string, ref: string, phone: string) => {
     try {
@@ -1168,72 +1598,334 @@ const TrackFlow: React.FC<{
 
   return (
     <div className="office-flow">
-      <form className="office-form" onSubmit={handleLookup}>
-        <div className="office-field-grid">
-          <label className="office-field">
-            <span>{translate('संदर्भ क्रमांक *|संदर्भ संख्या *|Reference ID *', lang)}</span>
-            <input
-              value={refInput}
-              onChange={(e) => setRefInput(e.target.value.toUpperCase())}
-              placeholder="GBP-JD-..."
-              required
-            />
-          </label>
-          <label className="office-field">
-            <span>{translate('नोंदणीकृत मोबाईल क्र. *|पंजीकृत मोबाइल नंबर *|Registered Mobile *', lang)}</span>
-            <input
-              type="tel"
-              inputMode="numeric"
-              value={phoneInput}
-              onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, '').slice(0, 10))}
-              placeholder="9XXXXXXXXX"
-              required
-            />
-          </label>
-        </div>
-        <div className="office-actions-row">
-          <button type="submit" className="office-btn primary" disabled={busy}>
-            {busy ? '...' : translate('स्थिती तपासा|स्थिति देखें|Check Status', lang)}
-          </button>
-        </div>
-      </form>
+      <div className="track-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'token'}
+          className={`track-tab${tab === 'token' ? ' active' : ''}`}
+          onClick={() => setTab('token')}
+        >
+          {translate('टोकन शोधा|टोकन खोजें|Search Token #', lang)}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'full'}
+          className={`track-tab${tab === 'full' ? ' active' : ''}`}
+          onClick={() => setTab('full')}
+        >
+          {translate('माझा अर्ज (मोबाईलसह)|मेरा आवेदन (मोबाइल सहित)|My Full Pass', lang)}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'qr'}
+          className={`track-tab${tab === 'qr' ? ' active' : ''}`}
+          onClick={() => setTab('qr')}
+        >
+          {translate('QR तपासा|QR जाँचें|Verify QR', lang)}
+        </button>
+      </div>
 
-      {savedRefs.length > 0 && !record && (
-        <div className="saved-refs">
-          <div className="receipt-label">
-            {translate('या डिव्हाइसवरील अलीकडील नोंदी|इस डिवाइस पर हाल की प्रविष्टियाँ|Recent references saved on this device', lang)}
-          </div>
-          <div className="saved-refs-list">
-            {savedRefs.map((entry) => (
-              <button
-                key={entry.ref}
-                type="button"
-                className="saved-ref-chip"
-                onClick={() => setRefInput(entry.ref)}
+      {tab === 'token' && (
+        <div className="token-search-panel">
+          {searchData && (
+            <div className="token-metrics-strip compact">
+              <div>
+                <span>{translate('सध्या सुरू|अभी चल रहा|Now Serving', lang)}</span>
+                <strong>{searchData.summary.nowServingToken ? `#${searchData.summary.nowServingToken}` : '—'}</strong>
+              </div>
+              <div>
+                <span>{translate('पुढील टोकन|अगला टोकन|Next', lang)}</span>
+                <strong>{searchData.summary.nextToken ? `#${searchData.summary.nextToken}` : '—'}</strong>
+              </div>
+              <div>
+                <span>{translate('प्रतीक्षेत|प्रतीक्षारत|Waiting', lang)}</span>
+                <strong>{searchData.summary.waitingCount}</strong>
+              </div>
+              <div>
+                <span>{translate('पूर्ण|पूर्ण|Done', lang)}</span>
+                <strong>{searchData.summary.completedCount}</strong>
+              </div>
+            </div>
+          )}
+
+          <div className="token-search-bar">
+            <input
+              type="search"
+              value={tokenQuery}
+              onChange={(e) => setTokenQuery(e.target.value)}
+              placeholder={translate(
+                'टोकन क्र. (#1, JD-001), संदर्भ क्र. किंवा विषय शोधा...|टोकन सं. (#1, JD-001), संदर्भ या श्रेणी खोजें...|Search #1, JD-001, Ref ID, or category...',
+                lang,
+              )}
+              aria-label="Search token number"
+            />
+            {searchData && searchData.sessions.length > 1 && (
+              <select
+                value={sessionFilter}
+                onChange={(e) => setSessionFilter(Number(e.target.value))}
+                aria-label="Filter by session"
               >
-                <strong>{entry.ref}</strong>
-                <span>···{entry.phoneLast4}</span>
+                <option value={0}>{translate('सर्व सत्रे|सभी सत्र|All Sessions', lang)}</option>
+                {searchData.sessions.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.title}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div className="token-filter-chips">
+            {(['all', 'active', 'waiting', 'completed'] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                className={`token-chip-btn${statusFilter === st ? ' active' : ''}`}
+                onClick={() => setStatusFilter(st)}
+              >
+                {st === 'all'
+                  ? translate('सर्व|सभी|All', lang)
+                  : st === 'active'
+                    ? translate('सध्या सुरू|अभी चल रहा|Now Serving', lang)
+                    : st === 'waiting'
+                      ? translate('प्रतीक्षेत|प्रतीक्षारत|Waiting', lang)
+                      : translate('पूर्ण|पूर्ण|Completed', lang)}
               </button>
             ))}
+            {onOpenRoute && (
+              <button
+                type="button"
+                className="token-chip-btn live-link"
+                onClick={() => {
+                  onClose?.();
+                  onOpenRoute(
+                    tokenQuery.trim()
+                      ? `/darbar/display?q=${encodeURIComponent(tokenQuery.trim())}`
+                      : '/darbar/display',
+                  );
+                }}
+              >
+                {translate('पूर्ण रांग बोर्ड ↗|पूरा कतार बोर्ड ↗|Live Board ↗', lang)}
+              </button>
+            )}
           </div>
+
+          {searchError && <div className="office-alert error">{searchError}</div>}
+
+          {searchLoading && !searchData ? (
+            <div className="office-empty">{translate('टोकन शोधत आहे...|टोकन खोज रहा है...|Loading tokens...', lang)}</div>
+          ) : searchData && searchData.tokens.length === 0 ? (
+            <div className="office-empty">
+              {tokenQuery.trim()
+                ? translate(
+                    'या शोधाशी जुळणारे टोकन आढळले नाही. कृपया #1, JD-001 किंवा पूर्ण संदर्भ क्र. तपासा.|इस खोज से मेल खाने वाला कोई टोकन नहीं मिला।|No matching token found. Try a token number like #1, JD-001, or your Reference ID.',
+                    lang,
+                  )
+                : translate(
+                    'अद्याप कोणतेही टोकन नोंदणीकृत नाही. नवीन टोकन आणि QR पास मिळवण्यासाठी “भेटीची नोंदणी करा” वर क्लिक करा.|अभी कोई टोकन बुक नहीं हुआ है। नया टोकन और QR पास पाने के लिए अपॉइंटमेंट बुक करें।|No tokens issued yet. Book an appointment to receive your instant Token Number and scannable QR pass.',
+                    lang,
+                  )}
+            </div>
+          ) : (
+            <div className="token-results-list">
+              {(searchData?.tokens || []).map((item) => {
+                const isExpanded = expandedVerifyToken === item.verifyToken;
+                return (
+                  <div key={item.ref} className="token-result-card">
+                    <div className="token-result-main">
+                      <div className="token-badge-big">
+                        <strong>#{item.token}</strong>
+                        <span>{item.tokenCode}</span>
+                      </div>
+                      <div className="token-result-meta">
+                        <div className="token-result-top">
+                          <span className="token-ref-label">{item.ref}</span>
+                          <span
+                            className={`receipt-badge${
+                              item.status === 'Cancelled'
+                                ? ' cancelled'
+                                : item.status === 'In meeting' || item.status === 'Called'
+                                  ? ' active'
+                                  : ''
+                            }`}
+                          >
+                            {getApptStatusLabel(item.status, lang)}
+                          </span>
+                        </div>
+                        <div className="token-result-sub">
+                          {item.category} · {item.sessionTitle}
+                        </div>
+                        <div className="token-result-sub">
+                          {formatIstDateTime(item.at, lang)}
+                          {item.status !== 'Completed' && item.status !== 'Cancelled' && (
+                            <>
+                              {' '}·{' '}
+                              <strong>
+                                {item.aheadCount === 0
+                                  ? translate('तुमचा क्रमांक / पुढील|अगली बारी|Up next / Now', lang)
+                                  : `${item.aheadCount} ${translate('पुढे|आगे|ahead', lang)} (~${item.estimatedWaitMins} min)`}
+                              </strong>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="token-result-actions">
+                      <button
+                        type="button"
+                        className="office-btn small primary"
+                        onClick={() =>
+                          setExpandedVerifyToken(isExpanded ? '' : item.verifyToken)
+                        }
+                      >
+                        {isExpanded
+                          ? translate('QR लपवा|QR छिपाएँ|Hide QR', lang)
+                          : translate('QR पास|QR पास|Show QR', lang)}
+                      </button>
+                      <button
+                        type="button"
+                        className="office-btn small"
+                        onClick={() => {
+                          setRefInput(item.ref);
+                          setTab('full');
+                        }}
+                      >
+                        {translate('पूर्ण तपशील|पूरा विवरण|Full Details', lang)}
+                      </button>
+                    </div>
+                    {isExpanded && (
+                      <InlineTokenQrCard
+                        item={item}
+                        lang={lang}
+                        onOpenRoute={onOpenRoute}
+                        onCloseModal={onClose}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
-      {error && <div className="office-alert error">{error}</div>}
-      {statusMsg && <div className="office-alert info">{statusMsg}</div>}
-
-      {record && record.type === 'appointment' && (
-        <AppointmentReceipt
-          appt={record}
-          lang={lang}
-          phone={phoneInput}
-          onCancelled={(updated) => {
-            setRecord(updated);
-            onRefreshSchedule();
-          }}
-          onDone={() => setRecord(null)}
-        />
+      {tab === 'qr' && (
+        <div className="office-form">
+          <div className="office-alert info">
+            {translate(
+              'तुमच्या टोकन पासवरील QR कोड कॅमेऱ्याने स्कॅन करा किंवा पडताळणी लिंक खाली पेस्ट करा.|अपने टोकन पास का QR कोड स्कैन करें या सत्यापन लिंक नीचे पेस्ट करें।|Scan the QR code on any GBP007 Token Pass using your camera, or paste the verification link/code below.',
+              lang,
+            )}
+          </div>
+          <div className="office-actions-row">
+            <button type="button" className="office-btn primary" onClick={startCameraScanner}>
+              {scannerActive
+                ? translate('स्कॅन सुरू आहे...|स्कैन जारी है...|Scanning...', lang)
+                : translate('कॅमेरा QR स्कॅनर सुरू करा|कैमरा QR स्कैनर शुरू करें|Start Camera QR Scanner', lang)}
+            </button>
+            {scannerActive && (
+              <button type="button" className="office-btn" onClick={() => setScannerActive(false)}>
+                {translate('कॅमेरा बंद करा|कैमरा बंद करें|Stop Camera', lang)}
+              </button>
+            )}
+          </div>
+          {scannerActive && (
+            <div className="qr-video-wrap">
+              <video ref={videoRef} playsInline muted className="qr-video" />
+            </div>
+          )}
+          <form onSubmit={handleVerifyPaste} className="office-form">
+            <label className="office-field">
+              <span>{translate('QR पडताळणी लिंक किंवा टोकन कोड|QR सत्यापन लिंक या कोड|Verification Link or Token Code', lang)}</span>
+              <input
+                value={qrInput}
+                onChange={(e) => setQrInput(e.target.value)}
+                placeholder="https://.../verify/a1b2c3..."
+                required
+              />
+            </label>
+            {qrError && <div className="office-alert error">{qrError}</div>}
+            <div className="office-actions-row">
+              <button type="submit" className="office-btn primary">
+                {translate('पास तपासा|पास जाँचें|Verify Pass', lang)}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
+
+      {tab === 'full' && (
+        <>
+          <form className="office-form" onSubmit={handleLookup}>
+            <div className="office-field-grid">
+              <label className="office-field">
+                <span>{translate('संदर्भ क्रमांक *|संदर्भ संख्या *|Reference ID *', lang)}</span>
+                <input
+                  value={refInput}
+                  onChange={(e) => setRefInput(e.target.value.toUpperCase())}
+                  placeholder="GBP-JD-..."
+                  required
+                />
+              </label>
+              <label className="office-field">
+                <span>{translate('नोंदणीकृत मोबाईल क्र. *|पंजीकृत मोबाइल नंबर *|Registered Mobile *', lang)}</span>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  value={phoneInput}
+                  onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  placeholder="9XXXXXXXXX"
+                  required
+                />
+              </label>
+            </div>
+            <div className="office-actions-row">
+              <button type="submit" className="office-btn primary" disabled={busy}>
+                {busy ? '...' : translate('स्थिती तपासा|स्थिति देखें|Check Status', lang)}
+              </button>
+            </div>
+          </form>
+
+          {savedRefs.length > 0 && !record && (
+            <div className="saved-refs">
+              <div className="receipt-label">
+                {translate('या डिव्हाइसवरील अलीकडील नोंदी|इस डिवाइस पर हाल की प्रविष्टियाँ|Recent references saved on this device', lang)}
+              </div>
+              <div className="saved-refs-list">
+                {savedRefs.map((entry) => (
+                  <button
+                    key={entry.ref}
+                    type="button"
+                    className="saved-ref-chip"
+                    onClick={() => setRefInput(entry.ref)}
+                  >
+                    <strong>{entry.ref}</strong>
+                    <span>···{entry.phoneLast4}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {error && <div className="office-alert error">{error}</div>}
+          {statusMsg && <div className="office-alert info">{statusMsg}</div>}
+
+          {record && record.type === 'appointment' && (
+            <AppointmentReceipt
+              appt={record}
+              lang={lang}
+              phone={phoneInput}
+              onCancelled={(updated) => {
+                setRecord(updated);
+                onRefreshSchedule();
+              }}
+              onOpenRoute={onOpenRoute}
+              onDone={() => setRecord(null)}
+            />
+          )}
 
       {record && record.type === 'complaint' && (
         <div className="receipt-card">
@@ -1362,6 +2054,8 @@ const TrackFlow: React.FC<{
             )}
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

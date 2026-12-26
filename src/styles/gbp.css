@@ -2264,3 +2264,376 @@ body {
     display: none;
   }
 }
+
+/* ---- Advanced Token, Live Queue & QR Pass Styles ---- */
+.office-btn.small {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.receipt-badge.cancelled {
+  background: #fdecec;
+  color: #8f1d18;
+}
+
+.receipt-badge.active {
+  background: #ffebd2;
+  color: #9e4006;
+}
+
+.receipt-token-code {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #102a43;
+  color: #ffba69;
+  font-size: 12px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
+.receipt-ref-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.mini-copy-btn {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #d6c3a8;
+  background: #fff;
+  color: #102a43;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mini-copy-btn:hover {
+  background: #ffebd2;
+  border-color: #bf4c09;
+}
+
+.session-next-token {
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fff0db;
+  color: #9e4006;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.token-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.token-metrics-strip.compact {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 12px;
+}
+
+.token-metrics-strip > div {
+  background: #f6eee2;
+  border: 1px solid #e4d6c2;
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.token-metrics-strip span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #5c7084;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.token-metrics-strip strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 18px;
+  color: #0b2239;
+}
+
+.token-stepper {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin: 14px 0;
+  padding: 10px 6px;
+  background: #faf4ea;
+  border-radius: 12px;
+  border: 1px solid #eadcc9;
+}
+
+.token-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  opacity: 0.48;
+}
+
+.token-step.done,
+.token-step.current {
+  opacity: 1;
+}
+
+.token-step-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #c9bba6;
+  border: 2px solid #fff;
+}
+
+.token-step.done .token-step-dot {
+  background: #15803d;
+}
+
+.token-step.current .token-step-dot {
+  background: #e0701b;
+  box-shadow: 0 0 0 3px #ffbd7a88;
+}
+
+.token-step-label {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #102a43;
+}
+
+.qr-actions-inline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.track-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #efe6d7;
+  margin-bottom: 14px;
+}
+
+.track-tab {
+  padding: 9px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #243b53;
+  background: transparent;
+  cursor: pointer;
+}
+
+.track-tab.active {
+  background: #0b2239;
+  color: #ffba69;
+}
+
+.token-search-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.token-search-bar input,
+.token-search-bar select {
+  padding: 10px 12px;
+  border: 1.5px solid #c9bba6;
+  border-radius: 10px;
+  font: 500 14px system-ui, sans-serif;
+  background: #fff;
+  color: #102a43;
+}
+
+.token-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.token-chip-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #d5c6b0;
+  background: #fff;
+  color: #243b53;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.token-chip-btn.active {
+  background: #102a43;
+  border-color: #102a43;
+  color: #ffba69;
+}
+
+.token-chip-btn.live-link {
+  margin-left: auto;
+  border-color: #bf4c09;
+  color: #9e4006;
+  background: #fff5e8;
+}
+
+.token-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.token-result-card {
+  background: #fff;
+  border: 1px solid #d9cbb6;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.token-result-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.token-badge-big {
+  min-width: 72px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: #fff5e6;
+  border: 1px dashed #d69d5c;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.token-badge-big strong {
+  display: block;
+  font-size: 22px;
+  line-height: 1.1;
+  color: #0b2239;
+}
+
+.token-badge-big span {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: #bf4c09;
+}
+
+.token-result-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.token-result-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.token-ref-label {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0b2239;
+}
+
+.token-result-sub {
+  font-size: 12.5px;
+  color: #4f6478;
+  margin-top: 2px;
+}
+
+.token-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.token-qr-expand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #faf4ea;
+  border: 1px solid #e4d6c2;
+  flex-wrap: wrap;
+}
+
+.token-qr-mini {
+  width: 124px;
+  height: 124px;
+  border-radius: 10px;
+  border: 1px solid #d9cbb6;
+  background: #fff;
+  flex-shrink: 0;
+}
+
+.token-qr-expand-info {
+  flex: 1;
+  min-width: 180px;
+}
+
+.token-qr-expand-title {
+  font-size: 14px;
+  color: #0b2239;
+}
+
+.qr-video-wrap {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #0b2239;
+  background: #000;
+  max-height: 260px;
+}
+
+.qr-video {
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .token-metrics-strip.compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .token-search-bar {
+    grid-template-columns: 1fr;
+  }
+  .token-stepper {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 4px;
+  }
+  .token-chip-btn.live-link {
+    margin-left: 0;
+  }
+  .track-tabs {
+    grid-template-columns: 1fr;
+  }
+}

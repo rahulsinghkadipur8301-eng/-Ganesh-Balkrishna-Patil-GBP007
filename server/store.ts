@@ -88,13 +88,51 @@ function createInitialDepartments(): DepartmentRecord[] {
   }));
 }
 
+function buildIstSlotIso(daysFromNow: number, hourIst: number, minuteIst = 0): string {
+  const now = new Date();
+  const baseUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysFromNow));
+  // IST is UTC+05:30 => subtract 5h30m from IST clock time to produce exact UTC ISO string
+  const slotMs = baseUtc.getTime() + (hourIst * 60 + minuteIst - 330) * 60_000;
+  return new Date(slotMs).toISOString();
+}
+
+function createDefaultUpcomingSessions() {
+  const ts = nowIso();
+  const specs = [
+    { id: 1, days: 1, startH: 10, endH: 13, title: 'Janata Darbar — Morning Office Slot' },
+    { id: 2, days: 3, startH: 16, endH: 19, title: 'Janata Darbar — Evening Public Hearing' },
+    { id: 3, days: 6, startH: 10, endH: 13, title: 'Janata Darbar — Weekly Ward 18 Session' },
+  ];
+  return specs.map((spec) => ({
+    id: spec.id,
+    title: spec.title,
+    at: buildIstSlotIso(spec.days, spec.startH),
+    endAt: buildIstSlotIso(spec.days, spec.endH),
+    venue: 'Ward 18 Constituency Office, Vasai East',
+    address: 'Vasai East, Palghar, Maharashtra 401208',
+    mapUrl: OFFICE_MAP_URL,
+    capacity: 50,
+    seq: 0,
+    regOpensAt: '',
+    regClosesAt: '',
+    state: 'Open' as const,
+    instructions: 'Bring your digital QR pass (or Token Number) and any relevant supporting documents 10 minutes before your turn.',
+    createdAt: ts,
+    updatedAt: ts,
+  }));
+}
+
+export function formatTokenCode(token: number): string {
+  return `JD-${String(token).padStart(3, '0')}`;
+}
+
 function createEmptyDb(): OfficeDatabase {
   const ts = nowIso();
   const settings: PublicSettings = {
-    officeAddress: '',
+    officeAddress: 'Ward 18 Constituency Office, Vasai East, Palghar, Maharashtra 401208',
     officePhone: '',
     officeEmail: '',
-    officeHours: '',
+    officeHours: 'Mon – Sat, 10:00 AM – 7:00 PM IST',
     publicNotice: '',
     instagramUrl: DEFAULT_INSTAGRAM_URL,
     mapUrl: OFFICE_MAP_URL,
@@ -103,11 +141,11 @@ function createEmptyDb(): OfficeDatabase {
   };
   return {
     version: 1,
-    nextSessionId: 1,
+    nextSessionId: 4,
     nextAppointmentNum: 1,
     nextComplaintNum: 1,
     adminUsers: [],
-    darbarSessions: [],
+    darbarSessions: createDefaultUpcomingSessions(),
     appointments: [],
     complaints: [],
     departments: createInitialDepartments(),
